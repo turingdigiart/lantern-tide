@@ -1,0 +1,178 @@
+@media (max-width:980px){
+ :root{--safeL:max(13px,env(safe-area-inset-left));--safeR:max(13px,env(safe-area-inset-right));--safeT:max(12px,env(safe-area-inset-top));--safeB:max(10px,env(safe-area-inset-bottom))}
+ #status{width:14.4rem}
+ #guide{max-width:36%;bottom:var(--safeB)}
+ #hint,.hint{font-size:.88rem;gap:.32rem;padding:.4rem .5rem}
+ #actions,.dock{gap:.95rem}
+ .tile{width:3.38rem;height:3.38rem}
+}
+@media(max-width:760px),(max-height:500px){
+ #status{width:12.65rem}
+ #hero{gap:.37rem;padding:.35rem .4rem .35rem .32rem}
+ .face i{height:3.2rem;width:3.2rem}
+ .who strong{font-size:.93rem}
+ .vitals{gap:.13rem}
+ #lv{font-size:.82rem}
+ .gauge{height:1rem}
+ .meter-text{font-size:.76rem}
+ .experience{gap:.22rem}
+ #xpTxt,#shield{font-size:.68rem}
+ #wealth{font-size:.95rem;min-width:3.85rem;padding:.15rem .4rem}
+ #wealth i{height:1.1rem;width:1.1rem}
+ #smallMap{width:7.68rem}
+ #mapChip{padding:.15rem}
+ #mapChip i{width:1.75rem;height:1.75rem}
+ .square{width:2.1rem;height:2.1rem}
+ .square i{width:1.42rem;height:1.42rem}
+ #stage{font-size:1.15rem}
+ .placard{gap:.68rem;min-width:9rem;padding:.18rem .56rem}
+ .placard:before,.placard:after{width:1rem;height:1rem}
+ #quest{font-size:.85rem;padding:.15rem .4rem;gap:.3rem}
+ #quest i{width:1.18rem;height:1.18rem}
+ #heading{gap:.44rem}
+ .tile{width:3rem;height:3rem}
+ .tile i{width:2.4rem;height:2.4rem}
+ #guide{left:45.4%}
+ .slot-name{font-size:.83rem}
+ #bossRail{top:calc(var(--safeT) + 4.75rem);padding:.3rem;width:min(22rem,37vw)}
+ #bossTag{font-size:.76rem;margin-bottom:.15rem}
+ #toast{bottom:26%;font-size:.91rem}
+ .section{padding:.75rem .36rem .46rem;gap:.75rem}
+}
+@media(max-width:595px) and (orientation:portrait){
+ #status{width:13rem}
+ #smallMap{width:7.95rem}
+ #heading{top:calc(var(--safeT) + 6.6rem);gap:.48rem}
+ .placard{padding:.23rem .8rem}
+ #stage{font-size:1.1rem}
+ #heading #quest{font-size:.95rem;padding:.2rem .61rem}
+ #guide{left:50%;bottom:calc(var(--safeB) + 6.2rem);max-width:89%}
+ #bossRail{top:calc(var(--safeT) + 6.55rem);width:min(20rem,73vw)}
+ #heading.fighting{display:none}
+ #toast{bottom:30%;font-size:.96rem;max-width:90%}
+ .pane,.pane.left{grid-template-columns:1fr;gap:.78rem}
+ .heroPic{width:4.82rem;height:4.82rem}
+ .heroPic i{width:4.25rem;height:4.25rem}
+ #panel{padding:.45rem}
+ #panel .panel-head{padding:.28rem .32rem .55rem}
+ #panel .panel-head h2{font-size:1.16rem}
+ #panel .panel-head .small{font-size:.82rem}
+ .section{padding:.68rem .34rem .42rem}
+ .well{padding:.72rem}
+ .pick.tall{padding:.75rem .45rem;gap:.44rem}
+ .pick.tall i{width:2.95rem;height:2.95rem}
+ .pick.tall .tag{font-size:.8rem}
+ .perkset{grid-template-columns:1fr}
+ .perkset .pick.tall{display:grid;text-align:left;grid-template-columns:auto 1fr auto}
+ .perkset .pick.tall i{grid-row:1/3}
+ .perkset .pick.tall small{grid-row:2;grid-column:2/4}
+ .perkset .pick.tall .tag{grid-column:3;grid-row:1;padding:0;margin:0}
+}
+@media(max-width:360px){
+ #status{width:11.25rem}
+ .face i{width:2.7rem;height:2.7rem}
+ #smallMap{width:6.5rem}
+ #switches{flex-direction:row;gap:.78rem}
+ #tools{flex-direction:column;align-items:flex-end;gap:.8rem}
+ #xpTxt{display:none}
+ .section{font-size:.95rem}
+ #lowerLeft .tile{width:2.6rem;height:2.6rem}
+ #actions{gap:.7rem}
+}
+.touch #stick{position:absolute;display:grid;place-items:center;bottom:calc(var(--safeB) + .7rem);left:calc(var(--safeL) + .9rem);width:8.2rem;aspect-ratio:1;border-radius:50%;background:#0c24496e;box-shadow:inset 0 0 0 2px #ffebad8a,0 0 0 3px #0a243f92,0 5px #0e2a486e;pointer-events:auto;touch-action:none}
+.touch #stick:after,.touch #stick:before{content:"";position:absolute;inset:11% 45%;background:linear-gradient(#ffeccfb7 0 5%,transparent 5% 95%,#ffeccfb7 95%)}
+.touch #stick:after{transform:rotate(90deg)}
+.touch #nub{pointer-events:none;width:3.35rem;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 2px #0d2644,0 0 0 4px #e7c990dc,inset 0 3px #99cddc80,0 5px #0d263ab0;background:linear-gradient(#406883eb,#213c56f0)}
+.touch .dock kbd,.touch #mapChip kbd{display:none}
+.touch #lowerLeft{bottom:calc(var(--safeB) + 10.82rem);gap:.98rem}
+.touch #lowerLeft .tile{width:3.15rem;height:3.15rem}
+.touch #lowerLeft .tile i{width:2.37rem;height:2.37rem}
+.touch #actions{display:block;width:12.4rem;height:12.35rem;bottom:calc(var(--safeB) + .46rem);right:var(--safeR)}
+.touch #actions .button-slot{position:absolute;gap:.38rem}
+.touch #actions .tile{width:3.72rem;height:3.72rem}
+.touch #actions .tile i{width:2.84rem;height:2.84rem}
+.touch #actions #atkBtn .tile{width:4.5rem;height:4.5rem}
+.touch #actions #atkBtn .tile i{width:3.6rem;height:3.6rem}
+.touch #atkBtn{right:.48rem;bottom:.35rem}
+.touch #lampBtn{right:1rem;bottom:6.88rem}
+.touch #drinkBtn{right:6.22rem;bottom:6.5rem}
+.touch #dashBtn{right:6.74rem;bottom:.55rem}
+.touch #guide{bottom:calc(var(--safeB) + 14.5rem);max-width:90%}
+.touch .hint{font-size:1rem;padding:.72rem .96rem}
+.touch #near{min-height:3.1rem}
+.touch #toast{bottom:36.5%}
+@media(min-width:600px){
+ .touch #lowerLeft{left:calc(var(--safeL) + 11rem);bottom:var(--safeB)}
+ .touch #guide{left:50%;max-width:42%;bottom:calc(var(--safeB) + 6.9rem)}
+ .touch #toast{bottom:37%}
+}
+@media(max-height:540px){
+ .touch #stick{width:7.2rem;bottom:var(--safeB);left:var(--safeL)}
+ .touch #lowerLeft{bottom:var(--safeB);left:calc(var(--safeL) + 8.8rem)}
+ .touch #lowerLeft .tile{width:2.71rem;height:2.71rem}
+ .touch #lowerLeft .tile i{width:2.1rem;height:2.1rem}
+ .touch #actions{height:9.65rem;width:11rem;bottom:var(--safeB)}
+ .touch #actions .tile{width:3.14rem;height:3.14rem}
+ .touch #actions .tile i{width:2.4rem;height:2.4rem}
+ .touch #actions #atkBtn .tile{width:3.76rem;height:3.76rem}
+ .touch #actions #atkBtn .tile i{width:3rem;height:3rem}
+ .touch #lampBtn{right:.81rem;bottom:5.7rem}
+ .touch #drinkBtn{right:5.35rem;bottom:5.2rem}
+ .touch #dashBtn{right:5.78rem;bottom:.26rem}
+ .touch #guide{bottom:calc(var(--safeB) + 1rem);left:53%;max-width:32%}
+ .touch .hint{font-size:.85rem;padding:.45rem .6rem}
+ .touch #toast{bottom:24%}
+ .touch #near{min-height:2.8rem}
+ #bossRail{top:calc(var(--safeT) + .8rem)}
+ #heading.fighting{display:none}
+ .section{font-size:.93rem}
+ #panel{padding:.42rem}
+ #panel .panel-head{padding:.12rem .35rem .35rem}
+ .section{padding:.6rem .42rem .45rem;gap:.55rem}
+ .heroPic{width:4rem;height:4rem}
+ .heroPic i{width:3.68rem;height:3.68rem}
+ .huge i{width:3.5rem;height:3.5rem}
+ .huge{min-height:3.5rem}
+ .pick.tall{padding:.48rem .65rem;gap:.38rem}
+ #panel .endArt{height:3rem}
+ .stack{gap:.47rem}
+}
+@media(max-width:595px) and (max-height:720px) and (orientation:portrait){
+ .touch #lowerLeft{bottom:calc(var(--safeB) + 9.8rem)}
+ .touch #guide{bottom:calc(var(--safeB) + 14.53rem)}
+ .touch .hint{padding:.4rem .6rem;font-size:.92rem}
+ .touch #toast{bottom:42%}
+}
+@media (max-width:680px) and (orientation:landscape){
+ :root{--safeT:max(8px,env(safe-area-inset-top));--safeL:max(9px,env(safe-area-inset-left));--safeR:max(9px,env(safe-area-inset-right));--safeB:max(7px,env(safe-area-inset-bottom))}
+ #heading{min-width:7rem}
+ #hero{width:11rem}
+ #xpTxt{display:none}
+ #smallMap{width:6.7rem}
+ #switches{gap:.68rem}
+ .square{width:1.93rem;height:1.93rem}
+ .placard{min-width:7.45rem}
+ .touch #stick{width:6.16rem}
+ .touch #nub{width:2.7rem}
+ .touch #lowerLeft{left:calc(var(--safeL) + 7.2rem)}
+ .touch #lowerLeft .tile{width:2.48rem;height:2.48rem}
+ .touch #lowerLeft .tile i{width:1.87rem;height:1.87rem}
+ .touch #guide{left:52%;bottom:var(--safeB);max-width:30%}
+ .touch #toast{bottom:29%;max-width:48%}
+ .touch .slot-name{font-size:.78rem}
+ .touch #lampBtn{bottom:5.43rem}
+ .touch #drinkBtn{bottom:5.18rem}
+ .touch #actions .tile{width:2.88rem;height:2.88rem}
+ .touch #actions #atkBtn .tile{width:3.5rem;height:3.5rem}
+ .touch #actions #atkBtn .tile i{width:2.8rem;height:2.8rem}
+}
+@media(max-width:500px) and (orientation:landscape){
+ #smallMap,#mapChip kbd,.placard:before,.placard:after,.dec{display:none}
+ #mapChip{width:2.2rem;height:2.2rem}
+ #mapChip i{position:static}
+ #hero{width:9.6rem}
+ #shield{display:none}
+ #heading{left:53%}
+ .touch #guide{left:49%;bottom:calc(var(--safeB) + 4.3rem);max-width:31%}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
