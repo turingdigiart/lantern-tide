@@ -11,6 +11,7 @@ from playwright.sync_api import sync_playwright
 parser=argparse.ArgumentParser()
 parser.add_argument('game',type=Path)
 parser.add_argument('--shot',type=Path)
+parser.add_argument('--portrait',type=Path)
 args=parser.parse_args()
 source=args.game.resolve(strict=True)
 assert source.suffix.lower()=='.html'
@@ -19,6 +20,9 @@ assert all(x not in doc for x in ('window.testing','TEST_INSERT','<script src=',
 if args.shot:
     assert not args.shot.exists() and args.shot.suffix.lower()=='.png'
     assert Path(__file__).resolve().parents[1] not in args.shot.resolve().parents
+if args.portrait:
+    assert not args.portrait.exists() and args.portrait.suffix.lower()=='.png'
+    assert Path(__file__).resolve().parents[1] not in args.portrait.resolve().parents
 errors=[]
 network=[]
 
@@ -52,7 +56,15 @@ def chart(point):
 def heal(hp,pots):
     a,b=map(int,hp.split('/'))
     if a*2<b and int(pots)>0:key('q')
+def skip():
+    while status()[0] in ('潮声','阿澄的心事'):
+        if status()[0]=='潮声':key('Escape')
+        else:click('reply/'+str(int(full)))
+
 def dispatch():
+    skip()
+    click('objective')
+    skip()
     key('v')
     key('v')
     page.keyboard.down('d');tick(2);page.keyboard.up('d')
@@ -64,24 +76,43 @@ def dispatch():
     assert '35' in page.locator('#shield').text_content()
     page.reload();tick(2)
     assert '35' in page.locator('#shield').text_content()
+def data():
+    return page.evaluate("JSON.parse(localStorage.getItem('cn.ttl.tidelight.v2')).data")
+
 def trip(goal,where=None):
+    initial=data()
+    stage=initial['stage']
+    old=initial['isles'][stage]
     # A manual destination, regular mouse chart and held J. No internal API.
     active=False
     for i in range(440):
-        title,target,progress,near,hp,pots,safe,cool,stage=status()
+        skip()
+        title,target,progress,near,hp,pots,safe,cool,stage_label=status()
         if title:
             page.keyboard.up('j')
             if title=='选择天赋':
                 key('1');active=False;continue
             if title=='被浪卷回码头':
                 click('retry');active=False;continue
-            if title=='归航':
-                assert goal=='gate';return
-            if title=='找回失物':key('Escape')
-            else:key('Enter')
-            if title=='阿栗的杂货铺':key('Escape')
-            assert title=={'relic':'找回失物','gift':'阿栗的回礼','boss':'航门亮了','chest':'宝箱开了','gate':'离岛'}[goal], (title,goal)
-            if status()[0]=='选择天赋':key('1')
+            assert title=='离岛' and goal=='gate', (title,goal)
+            click('sail')
+            return
+        s=data()
+        z=s['isles'][stage]
+        if ((goal=='relic' and z['found']!=old['found']) or
+            (goal=='chest' and z['chests']!=old['chests']) or
+            (goal=='gift' and z['gift']) or
+            (goal=='boss' and z['boss']) or
+            (goal=='gate' and s['log']['letters']!=initial['log']['letters'])):
+            page.keyboard.up('j')
+            if goal=='chest':
+                j=chests[stage].index(where)
+                if j<2:
+                    gear=str(3+3*stage+j)
+                    key('b');click('slot/'+str(j));click('item/'+gear);click('wear/'+gear);key('Escape')
+            if goal=='gift':
+                gear=str(5+3*stage)
+                key('b');click('slot/2');click('item/'+gear);click('wear/'+gear);key('Escape')
             return
         if goal=='lamp' and not target.startswith('点亮'):
             page.keyboard.up('j');return
@@ -97,7 +128,7 @@ def trip(goal,where=None):
             page.keyboard.up('j');page.keyboard.down('j')
             active=True
             if goal in ('chest','relic'):chart(where)
-            elif goal=='gift':click('shopPath')
+            elif goal=='gift':key('m');click('shopPath')
             else:click('objective')
         tick()
     raise AssertionError((goal,where,status()))
@@ -117,10 +148,39 @@ def run(all_items):
             for pt in relics[i]:trip('relic',pt)
             trip('gift')
         trip('lamp');trip('boss');trip('gate')
-    expected='九件失物，一封家书' if all_items else '迟到的邮船'
-    assert expected in page.locator('#panel').inner_text()
-    click('resume')
+    labels=json.loads((Path(__file__).resolve().parents[1]/'src/story.json').read_text(encoding='utf8'))['labels']
+    expected=labels['full' if all_items else 'short']
+    for _ in range(4):
+        if expected in page.locator('#speech').inner_text():break
+        key('Enter')
+    assert expected in page.locator('#speech').inner_text()
+    if not all_items:
+        for _ in range(16):
+            if '买张票' in page.locator('#speech').inner_text():break
+            key('Enter')
+        tick(3)
+        assert page.locator('#nan').count()
+        if args.portrait:page.screenshot(path=str(args.portrait),animations='disabled')
+        for _ in range(15):
+            if not page.locator('#speech:visible').count():break
+            key('Enter')
+        tick(30);click('objective')
+        for _ in range(90):
+            if page.locator('#card').count():break
+            tick()
+        assert page.locator('#card').count()
+        key('Enter');key('Enter')
+        tick(3)
+        if args.portrait:
+            mail=args.portrait.with_name('mail-'+args.portrait.name)
+            assert not mail.exists()
+            page.screenshot(path=str(mail),animations='disabled')
+        skip()
+        assert export()['log']['delivered']
+        key('m');click('chart/2');click('travel/2')
+    else:tick(3)
     data=export()
+    assert data['log']['letters']==(2 if all_items else 1) and data['log']['decision']==int(all_items)
     assert data['cleared'] and data['stage']==2
     for z in data['isles']:
         assert z['boss'] and z['lights']==7
@@ -145,6 +205,22 @@ with sync_playwright() as pw:
             assert status()[4]=='100 / 100'
             if args.shot and not full:page.screenshot(path=str(args.shot),animations='disabled')
             run(full)
+            page.reload();tick(3)
+            assert status()[8]=='望月礁' and status()[0]==''
+            if not full:
+                for j in range(3):
+                    key('m');click('chart/'+str(j));click('travel/'+str(j))
+                    for pt in relics[j]:trip('relic',pt)
+                    tick(33)
+                trip('gate')
+                assert data()['log']['letters']==3 and data()['log']['delivered']
+                assert all(not z['gift'] for z in data()['isles'])
+                if '背面的河' in page.locator('#speech').inner_text():key('Enter')
+                assert '同一夜' in page.locator('#speech').inner_text()
+                print('PASS 0 to 9 after first mail, no gifts',flush=True)
+            if full:
+                key('n');click('next');click('confirmReset')
+                assert data()['run']==2 and not data()['log']['delivered'] and data()['log']['letters']==0 and data()['skins']&8
             page.close()
     finally:browser.close()
 print(json.dumps({'pass':True,'browser':browser.version,'errors':errors,'network':network,'sha256':hashlib.sha256(source.read_bytes()).hexdigest()}))

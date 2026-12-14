@@ -34,29 +34,37 @@ function save(force=false){
 }
 function readSlot(){
  prevSave=stored(storeKey);
- if(!prevSave){prevSave=null;return fresh()}
+ if(prevSave===null){const old=stored(legacyKey);if(old===null)return fresh();try{return decode(old)}catch{saveLock=true;return fresh()}}
  try{return decode(prevSave)}catch{saveLock=true;return fresh()}
 }
-function enter(stage,resume=false){
- S.stage=stage;S.unlocked=max(S.unlocked,stage);
+function enter(stage,resume=false,fromGate=false){
+ const first=!S.log.shores[stage].visited;
+ subtitles=[];showLine();
+ S.stage=stage;S.log.shores[stage].visited=true;
  zone=S.isles[stage];isle=seasons[stage];world=Art.map(stage);
  const pos=resume&&S.x!==null&&S.y!==null&&world.walk(S.x,S.y,5)?{x:S.x,y:S.y}:world.spawn;
  hero={...pos,angle:PI/2,moving:false,swing:0,flash:0,dash:0,dashCD:0,dashAngle:0,lampCD:0,
     inv:1.1,combo:0,comboTime:0,attackCD:0,swingTimer:0,swingDuration:0,potCD:0,skin:S.skin,weapon:0,streak:0};
  refresh(); S.hp=min(S.hp,stats.maxHp);
- enemies=world.enemies.flatMap((p,i)=>bit(zone.kills,i)?[]:[makeEnemy(p,i)]);
- objects=[{...world.npc,type:'npc'},{...world.gate,type:'gate',active:zone.boss}];
+ enemies=!sailing()?[]:world.enemies.flatMap((p,i)=>bit(zone.kills,i)?[]:[makeEnemy(p,i)]);
+ objects=sailing()?[{...world.npc,type:'npc'},{...world.gate,type:'gate',active:zone.boss}]:[];
  for(let i=0;i<3;i++){
-   objects.push({...world.lights[i],type:'light',i,active:bit(zone.lights,i)});
-   objects.push({...world.chests[i],type:'chest',i,active:bit(zone.chests,i)});
+   if(sailing())objects.push({...world.lights[i],type:'light',i,active:bit(zone.lights,i)});
+   if(sailing())objects.push({...world.chests[i],type:'chest',i,active:bit(zone.chests,i)});
    if(!bit(zone.found,i))objects.push({...world.hidden[i],type:'hidden',i,active:bit(zone.revealed,i)});
  }
+ shoreObjects();Pets.enter();
+ if(!stage&&S.log.letters)objects.push(catDoor);
  boss=null;if(zone.lights===7&&!zone.boss)spawnBoss();
  shots=[];effects=[];drops=[];labels=[];route=null;focus=null;queue=[];combat=shake=hurt=remainingPause=bossBanner=0;
  pendingStory=''; fade=resume?0:.75;
  clearPad();updateCamera(true); change(); syncMinimap(true); updateHint();
- if(S.hp<=0)openPanel('death');else if(points(S))openPanel('level');
- else if(!resume)toast(isle.name+' · '+isle.moon,'map');
+ if(S.hp<=0)openPanel('death');else if(S.isles[0].lights&&S.log.decision===-1)openPanel('choice');
+ else if(first&&!fromGate){
+   if(stage===0)playStory(['intro','0shore']);
+   else playStory([stage+'shore']);
+ }else if(points(S))openPanel('level');
+ else if(!resume&&!fromGate)clearToast();
  if(!resume)save(true);
 }
 function makeEnemy(p,id){
@@ -71,10 +79,13 @@ function spawnBoss(){
  boss=makeEnemy(world.boss,12);enemies.push(boss);
 }
 function getObjective(){
+ if(S.stage===2&&S.log.letters&&!S.log.delivered&&!(S.log.letters===1&&collected(S)===9))return {text:'试送第一封',icon:'book',progress:'',to:null};
+ if(S.stage===0&&S.log.letters&&!S.log.delivered)return {text:'试送第一封',icon:'book',progress:'',to:catDoor};
+ if(!sailing())return {text:S.stage===0?'开始点灯':'返回'+seasons[S.unlocked].name,icon:'compass',progress:'',to:null};
  const choices=objects.filter(o=>o.type==='light'&&!o.active).sort((a,b)=>len(hero,a)-len(hero,b));
  if(choices.length)return {text:'点亮潮灯',icon:'light',progress:count(zone.lights)+' / 3',to:choices[0]};
  if(boss)return {text:'击退'+isle.boss,icon:'skull',progress:'',to:boss};
- return {text:S.stage<2?'前往'+seasons[S.stage+1].name:S.cleared?'重温归航':'引邮船回港',icon:'compass',progress:'',to:objects[1]};
+ return {text:S.stage<2?'前往'+seasons[S.stage+1].name:Story.labels.post,icon:'compass',progress:'',to:objects[1]};
 }
 function traversable(a,b,r=5){
  // Visit every rounded pixel cell crossed by the segment, including corner ties.
@@ -232,6 +243,7 @@ function equip(id){
  change();save();sfx('gear');toast('已穿戴'+inventory[id].name,slots[slot],inventory[id].grade);
 }
 function buy(id){
+ if(!sailing())return;
  const skin=id>=10?id-10:-1;
  if(skin>=0&&(!palette[skin]||(skin===3&&!bit(S.skins,3))))return;
  const amount=skin>=0?(bit(S.skins,skin)?0:palette[skin].price):[16,24,55][id];
@@ -251,17 +263,21 @@ function near(){
    .sort((a,b)=>len(a,hero)-len(b,hero))[0]||null;
 }
 function interact(o=near()){
- if(!o){toast('靠近宝箱、阿栗或航门再互动。','compass');return}
+ if(!o){toast('再走近一点。','compass');return}
  if(len(hero,o)>interactRange(o)+1)return;
  route=null;
+ if(!objects.includes(o))return;
  switch(o.type){
+ case 'mail':deliver();return;
+ case 'pet':Pets.interact(o);return;
+ case 'shore':visit(o);return;
  case 'npc':
    if(zone.found===7&&!zone.gift){claimGift();return}
    openPanel('shop',{tab:'goods',preview:S.skin});return;
  case 'gate':
    if(!zone.boss){toast(zone.lights!==7?'三盏潮灯都亮了，守卫才会现身。':'先击退'+isle.boss+'。','light');return}
    if(S.stage<2)openPanel('sail');
-   else{S.cleared=true;change();save();sfx('final');openPanel('ending')}
+   else dock();
    return;
  case 'chest':{
    if(o.active)return;
@@ -272,7 +288,8 @@ function interact(o=near()){
    const gift=id<0?min(2,MAXPOT-S.potions):0;
    S.potions+=gift;
    gain(qty,0,o);sfx('chest');particles(o,'#ffdb75',15,50);save();
-   openPanel('loot',{id,gift,qty});return;
+   if(id>=0){unseenItem=true;hudDirty=true;toast(inventory[id].name+' · 在行囊里换上',slots[inventory[id].slot],inventory[id].grade)}
+   else toast('金币 +'+qty+(gift?'　药水 +'+gift:''),'coin');return;
  }
  case 'light':
  case 'hidden':
@@ -282,20 +299,20 @@ function interact(o=near()){
  }
 }
 function claimGift(){
- if(zone.found!==7||zone.gift)return;
+ if(!sailing()||zone.found!==7||zone.gift)return;
  const id=5+S.stage*3;
- zone.gift=true;S.gear|=1<<id;gain(24,0);sfx('level');save();
- openPanel('gift',{id});
+ zone.gift=true;S.gear|=1<<id;gain(24,0);sfx('level');
+ playStory(withEcho('gift'),'gift',{id},S.unlocked>S.stage?'回想这一站':'');
 }
 function takeRelic(o){
  if(bit(zone.found,o.i)||!o.active)return;
  zone.found|=1<<o.i;objects=objects.filter(v=>v!==o);
  gain(8,6,o);sfx('chest');particles(o,isle.color,16,55);
  if(collected(S)===9)S.skins|=8;
- save();openPanel('relic',{i:o.i});
+ playStory([S.stage+'relic'+o.i],'relic',{i:o.i});
 }
 function useLamp(o){
- if(o.active)return;
+ if(!sailing()||o.active)return;
  o.active=true;zone.lights|=1<<o.i;hero.lampCD=0;
  const healed=min(stats.maxHp-S.hp,ceil(.3*stats.maxHp));
  S.hp+=healed;
@@ -303,18 +320,18 @@ function useLamp(o){
  gain(8,12,o);
  animate('rise',o,1.18,{color:'#ffe68c'});particles(o,'#ffd96f',24,62);sfx('light');
  if(zone.lights===7&&!zone.boss){
-   spawnBoss();toast(isle.boss+'在东边醒了。打开海图找它。','skull');
- }else if(S.stage===0&&count(zone.lights)===1&&!zone.found&&options.guide){
-   toast('阿栗在找三枚贝壳，记得看看岸边的星光。','shell');
- }else toast('潮灯亮起  '+count(zone.lights)+' / 3  ·  金币 +8','light');
- save();
+   spawnBoss();
+ }else note(o,'+8','#ffd680',38);
+ const n=count(zone.lights)-1,clips=[S.stage+'light'+n];
+ if(S.stage===2&&n===2)clips.push('answer'+S.log.decision);
+ playStory(clips,S.stage===0&&n===0?'choice':'');
 }
 function pulse(){
  if(hero.lampCD>.01){
    if(pad.queued.has('lamp')||pad.queued.has('use'))toast('潮灯再等 '+ceil(hero.lampCD)+' 秒。','lantern');
    return;
  }
- hero.lampCD=stats.lampCD;
+ hero.lampCD=stats.lampCD;Pets.pulse();
  animate('pulse',hero,.56,{radius:RADIUS});particles(hero,'#94ffe9',18,96);sfx('pulse');shake=max(shake,1.2);
  shots=shots.filter(p=>p.friendly||len(hero,p)>RADIUS+4);
  if(S.equip[2]===11&&S.hp<stats.maxHp){const a=min(14,stats.maxHp-S.hp);S.hp+=a;note(hero,'+'+a,'#87ffbc',30);change()}
@@ -329,6 +346,7 @@ function pulse(){
  if(dirty)save();
 }
 function travel(to){
+ if(![0,1,2].includes(to)||combat>0)return;
  closePanel();enter(to);sfx('sail');
 }
 function returnPort(){

@@ -48,3 +48,4 @@ release/
 *.zip
 *.7z
 *.json
+!/src/story.json

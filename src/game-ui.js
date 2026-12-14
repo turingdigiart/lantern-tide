@@ -12,7 +12,7 @@ function updateHint(){
  const o=near(),fighting=combat>0;
  focus=o;
  const hinted=route&&route.obj.type;
- const key=(!o?'-':o.type+(o.i??'')+o.active)+'/'+fighting+'/'+touch+'/'+interacted+'/'+S.stage+'/'+zone.lights+'/'+zone.found+'/'+zone.revealed+'/'+zone.gift+'/'+options.guide+'/'+Boolean(hinted)+'/'+S.opened+'/'+zone.boss;
+ const key=(S.elapsed<9)+'/'+(S.elapsed<24)+'/'+(!o?'-':o.type+(o.i??'')+o.active)+'/'+fighting+'/'+touch+'/'+interacted+'/'+S.stage+'/'+zone.lights+'/'+zone.found+'/'+zone.revealed+'/'+zone.gift+'/'+options.guide+'/'+Boolean(hinted)+'/'+S.opened+'/'+zone.boss;
  if(key===tipKey)return;
  tipKey=key;
  const hint=$('hint'),nearby=$('near');
@@ -24,16 +24,17 @@ function updateHint(){
      chest:'打开宝箱',
      light:'点亮潮灯',
      hidden:o.active?'拾取失物':'照出失物',
-     gate:zone.boss?(S.stage<2?'登船启航':'引船回港'):'查看航门'
-   }[o.type];
+     gate:zone.boss?(S.stage<2?'登船启航':Story.labels.post):'查看航门'
+   }[o.type]||o.label;
    const isLamp=o.type==='light'||(o.type==='hidden'&&!o.active);
    button=(touch?icon(isLamp?'lantern':o.type==='npc'?'shop':o.type==='chest'?'chest':'star'):keycode(isLamp?'K':'E'))+label;
  }else if(options.guide&&!fighting&&!hinted){
-   if(!interacted&&!S.opened)hintText=touch?'摇杆移动 · 放灯点亮潮灯':keycode('WASD')+' 移动 · 点击地面寻路 '+keycode('K')+' 放灯';
-   else if(S.stage===0&&zone.lights===0)hintText=(touch?'靠近潮灯，点「放灯」':'靠近潮灯，按 '+keycode('K')+' 点亮');
-   else if(zone.found===7&&!zone.gift){hintText='找阿栗交还失物 '+icon('compass');cmd='shopPath'}
+   if(!interacted&&!S.opened&&sailing()&&S.elapsed<9)hintText=touch?'摇杆移动 · 放灯点亮潮灯':keycode('WASD')+' 移动 · 点击地面寻路 '+keycode('K')+' 放灯';
+   else if(!sailing()&&S.elapsed<9){hintText='海图 · 去浅滩';cmd='map'}
+   else if(sailing()&&S.stage===0&&zone.lights===0&&S.elapsed<24)hintText=(touch?'靠近潮灯，点「放灯」':'靠近潮灯，按 '+keycode('K')+' 点亮');
+   else if(sailing()&&zone.found===7&&!zone.gift){hintText='找阿栗交还失物 '+icon('compass');cmd='shopPath'}
    else if(zone.revealed&~zone.found){hintText=touch?'失物现形了 · 点这里拾取':'失物已现形 · 靠近按 '+keycode('E')+' 拾取';cmd='toRelic'}
-   else if(!zone.found&&S.stage===0&&!zone.boss){
+   else if(!zone.found&&sailing()&&S.stage===0&&!zone.boss&&S.elapsed<24){
      hintText=touch?'看见星光就放灯 · 三件换饰物':keycode('K')+' 照亮星光 '+keycode('E')+' 拾取 · 三件换饰物';cmd='book';
    }
  }
@@ -69,6 +70,7 @@ function syncHud(){
  syncMinimap();
 }
 function openPanel(name,data={}){
+ if(name==='cottage'){homecoming();return}
  clearPad();clearToast();panel=name;panelData=data;
  $('shade').hidden=false;$('hud').inert=true;renderPanel();save();
 }
@@ -78,9 +80,10 @@ function closePanel(){
  $('game').focus({preventScroll:true});tipKey='';updateHint();hudDirty=true;
 }
 function dismiss(){
- if(panel==='death'||panel==='level')return;
+ if(panel==='story'){advance(true);return}
+ if(panel==='death'||panel==='level'||panel==='choice')return;
  if(['help','reset','import'].includes(panel)&&panelData.back){openPanel(panelData.back);return}
- if(panel==='boss'){closePanel();if(points(S))openPanel('level');return}
+ if(panel==='journal'){openPanel('book',{i:S.stage});return}
  closePanel();if(points(S))openPanel('level');
 }
 const button=(cmd,txt,css='minor',disabled=false)=>'<button class="'+css+'" data-cmd="'+cmd+'"'+(disabled?' disabled':'')+'>'+txt+'</button>';
@@ -150,9 +153,9 @@ function shopView(){
  let greeting=isle.start;
  if(S.stage===0&&bit(zone.chests,0))greeting='那盏灯能震开怪物。岸边有东西在闪，也拿它照一照。';
  if(zone.lights)greeting=['往水面上看。每亮一盏灯，船就能往前多走一段。','桥那头飘来一片枫叶，背面还写着个地址。','要是今夜有船靠岸，我就把鱼汤再热一遍。'][S.stage];
- if(zone.lights===7)greeting='东边的水面在晃。去找'+isle.boss+'之前，先数一数药水还剩几瓶。';
+ if(zone.lights===7)greeting='去找'+isle.boss+'之前，数数还剩几瓶药水。';
  if(zone.boss)greeting=S.stage<2?'航门开了。我先把摊子装上船，咱们下一站见。':'听，船铃！这回不会认错了。';
- if(S.cleared&&S.stage===2)greeting='信送到了。要不要再去看看那些小岛？';
+ if(S.log.letters&&S.stage===2)greeting=S.log.delivered?'我家的门铃，你没按吧？':'我家猫门在青螺湾，绕到灯塔背后就能看见。';
  return '<div class="row"><span class="heroPic">'+icon('npc')+'</span><div><h3>阿栗</h3><p>'+greeting+'</p></div></div>'+
  '<div class="tabs">'+tab('goods','补给',!clothes)+tab('colors','围巾',clothes)+'</div>'+
  (clothes?skinView(true):'<div class="stack">'+
@@ -163,80 +166,43 @@ function shopView(){
  footer(button('bag','打开行囊'),action('resume','继续冒险'));
 }
 function bookView(){
- const i=panelData.i??S.stage,z=S.isles[i],scene=seasons[i],locked=i>S.unlocked;
+ const i=panelData.i??S.stage,z=S.isles[i],scene=seasons[i],locked=!sailing(i);
  const h=panelData.h??-1,show=h>=0&&bit(z.found,h);
  const tabs='<div class="tabs">'+seasons.map((o,j)=>tab('chapter/'+j,o.name,j===i)).join('')+'</div>';
  const grid='<div class="grid">'+scene.relics.map((r,j)=>{
    const seen=bit(z.found,j),revealed=bit(z.revealed,j);
    return button('relic/'+j,icon(seen?scene.icon:revealed?'star':'gem',j)+'<b>'+(seen?r[0]:revealed?'已照出':'未寻回')+'</b>'+
-    '<span class="tag">'+(seen?'翻阅':locked?'未抵达':revealed?'去拾取':'看线索')+'</span>','pick tall'+(h===j?' on':''),locked);
+    '<span class="tag">'+(seen?'翻阅':revealed?'去拾取':'看线索')+'</span>','pick tall'+(h===j?' on':''));
  }).join('')+'</div>';
  const detail=show?scene.relics[h][1]:h<0?scene.quest:
    [['从营火往左走，留意草地上闪光的地方。','过第一座长桥，顺着北边的岸线找。','南岸东头，去找一座朝北的桥。'],
     ['从商铺向左走，靠近南边的树丛。','北岛高处，顺金色树冠找一线星芒。','从东边第二座桥向南，沿岸走到尽头。'],
     ['码头以南，树影里有一点星光。','中间的窄岛东端，海水是紫色的。','守卫身后，沿着南岸细看。']][i][h];
- const info=locked?'抵达这座岛，阿栗会告诉你失物的来历。':detail;
- return tabs+grid+'<div class="callout">'+info+'</div>'+
-  '<div class="row"><span class="heroPic">'+icon('boss',i)+'</span><div><h3>'+scene.boss+(z.boss?' · 已击退':'')+'</h3><p class="small">'+(locked?'未抵达':scene.hint)+'</p></div></div>'+
-  '<p class="small">'+(z.gift?'已交还三件失物，得到'+scene.gear+'。':z.found===7?'失物都找到了。回阿栗那儿领'+scene.gear+'。':'看见星光就放灯。失物显形后，靠近拾取，再回到阿栗身边。')+'</p>'+
-  footer(button('map','展开海图'),i===S.stage&&z.found===7&&!z.gift?action('shopPath','去找阿栗'):action('resume','继续冒险'));
+ const info=detail;
+ return tabs+(S.log.letters?footer(button('mail',S.log.delivered?'猫门 · 已送达':'试送第一封', 'minor',combat>0),button('next','下一趟航程')):'')+footer(button('journal','重听故事'),button('pets','潮灵手册'))+grid+(i===S.stage&&h>=0&&!show?action('lost/'+h,'去这处找找'):'')+'<div class="callout">'+info+'</div>'+
+  '<div class="row"><span class="heroPic">'+icon('boss',i)+'</span><div><h3>'+scene.boss+(z.boss?' · 已击退':'')+'</h3><p class="small">'+(locked?'浅滩 · 守卫还没醒':scene.hint)+'</p></div></div>'+
+  '<p class="small">'+(locked?'等航路通到这里，带齐三件失物就能找阿栗领回礼。':z.gift?'已交还三件失物，得到'+scene.gear+'。':z.found===7?'失物都找到了。回阿栗那儿领'+scene.gear+'。':'看见星光就放灯。失物显形后，靠近拾取，再回到阿栗身边。')+'</p>'+
+  footer(button('map','展开海图'),i===S.stage&&!locked&&z.found===7&&!z.gift?action('shopPath','去找阿栗'):action('resume','继续冒险'));
 }
 function chartView(){
  const i=panelData.i??S.stage,scene=seasons[i],z=S.isles[i],here=i===S.stage;
- const tabs=seasons.map((o,j)=>button('chart/'+j,o.name+(j>S.unlocked?' · 锁':''),'tab'+(i===j?' on':''),j>S.unlocked)).join('');
- const legend=[['#ff635e','敌人'],['#ffdd5d','潮灯'],['#6dfcf0','已点亮'],['#ffc36a','宝箱'],['#fbb1ee','失物'],['#eefbff','商店']];
+ const tabs=seasons.map((o,j)=>button('chart/'+j,o.name,'tab'+(i===j?' on':''))).join('');
+ const legend=[['#97ec83','岛民与线索'],['#92caff','○ 潮灵　□ 小屋'],['#ff635e','敌人'],['#ffdd5d','潮灯'],['#6dfcf0','已点亮'],['#ffc36a','宝箱'],['#fbb1ee','失物'],['#eefbff','商店']];
  const statsLine='<div class="cols3">'+statTag('潮灯',count(z.lights)+' / 3')+statTag('宝箱',count(z.chests)+' / 3')+statTag('失物',count(z.found)+' / 3')+'</div>';
  return '<div class="tabs">'+tabs+'</div><div class="pane left"><div class="stack"><canvas class="chart" id="chart" aria-label="点击地图前往位置" width="544" height="336"></canvas><div class="legend">'+
   legend.map(([col,n])=>'<span><i style="background:'+col+'"></i>'+n+'</span>').join('')+'</div><p class="small">'+(here?'白心圆点是你。点海图上的目的地，阿澄会沿岸寻路。':'先乘船到这座岛，再在海图上点选目的地。')+'</p></div>'+
-  '<div class="stack">'+statsLine+'<div class="well stack"><h3>'+scene.name+' · '+(z.boss?'航路已通':scene.moon)+'</h3>'+
-  '<p class="small">'+(here?combat>0?'离开战斗后才能回码头或换岛。':'想去哪里？途中可随时用方向键或摇杆停下。':z.boss?'守卫已散，潮灯会一直亮着。':'接着上一次的航程前进。')+'</p>'+
+  '<div class="stack">'+statsLine+'<div class="well stack"><h3>'+scene.name+' · '+(!sailing(i)?'小艇 · 浅滩':z.boss?'守卫已退':scene.moon)+'</h3>'+
+  '<p class="small">'+(!sailing(i)?'沿岸找失物、看潮灵，问问岛上的人有没有事要帮忙。大船的航路通到这儿，才能开箱、点灯。':here?combat>0?'离开战斗后才能回码头或换岛。':'想去哪里？途中可随时用方向键或摇杆停下。':z.boss?'守卫已散，潮灯会一直亮着。':'接着上一次的航程前进。')+'</p>'+
   (here?action('objective',icon('compass')+getObjective().text)+
-   footer(button('toChest','找宝箱', 'minor',z.chests===7),button('shopPath','去商店'))+
-   footer(button('toRelic','找失物'),button('port','回码头','minor',combat>0)):
-   action('travel/'+i,'乘船前往'+scene.name,combat>0))+'</div></div></div>';
+   (sailing()?footer(button('toChest','找宝箱', 'minor',z.chests===7),button('shopPath','去商店')):'')+
+   footer(button('toRelic','找失物'),button('port','回码头','minor',combat>0))+shoreLinks():
+   action('travel/'+i,'乘小艇去'+scene.name,combat>0))+'</div></div></div>';
 }
 function stageView(type){
- const d=panelData;
- if(type==='loot'||type==='gift'){
-   const i=d.id,wearable=i>=0,it=inventory[i];
-   return '<div class="center stack"><div class="huge">'+(wearable?gearIcon(i):icon('chest'))+'</div><h3>'+(wearable?it.name:'补给箱')+'</h3>'+
-    '<p class="gold">金币 +'+(type==='loot'?d.qty:24)+(d.gift?' · 药水 +'+d.gift:'')+'</p></div>'+
-    (type==='gift'?'<div class="callout">阿栗抖了抖胡须。“'+isle.thanks+'”</div>':'')+
-    (wearable?comparison(i)+'<p>'+it.detail+'</p>'+footer(button('store','放进行囊'),action('equipLoot/'+i,'立即穿戴')):
-      action('resume','收好了'));
- }
- if(type==='relic'){
-   const r=isle.relics[d.i];
-   return '<div class="center stack"><div class="huge">'+icon(isle.icon,d.i)+'</div><h3>'+r[0]+'</h3><p class="story">'+r[1]+'</p><p class="gold">金币 +8 · 本岛失物 '+count(zone.found)+' / 3</p></div>'+
-    '<p class="small center">'+(zone.found===7?'三件都齐了，去找阿栗换'+isle.gear+'吧。':'再找 '+(3-count(zone.found))+' 件，就能在阿栗那里换到'+isle.gear+'。')+'</p>'+
-    (collected(S)===9?'<p class="teal">九件失物都回来了。行囊里多了一条星夜围巾。</p>':'')+
-    footer(button('book','翻开手札'),zone.found===7?action('shopPath','回去找阿栗'):action('resume','继续寻找'));
- }
- if(type==='boss'){
-   return '<div class="center stack"><div class="huge">'+icon('boss',S.stage)+'</div><h3>击退了'+isle.boss+'</h3>'+
-   '<p class="gold">金币 +40 · 经验 +44 · 生命回满</p></div><p class="story">'+isle.clear+'</p>'+
-   action(points(S)?'resume':'objective',points(S)?'选择天赋':'去找航门');
- }
- if(type==='sail'){
-   const n=seasons[S.stage+1];
-   return '<div class="center stack"><div class="huge">'+icon('compass')+'</div><h3>'+isle.name+'　→　'+n.name+'</h3></div>'+
-   '<p class="story">'+(S.stage===0?'阿栗收起遮雨棚，把最后一个包裹系紧。海峡那头，成片的枫叶正烧得通红。':'风停了，桅杆上挂着一弯月亮。信封背面有几笔淡淡的紫色，和远处礁石的光一模一样。')+'</p><p class="small">抵达下一座岛后，仍可从海图回来找东西。</p>'+
-   footer(button('resume','再逛一会儿'),action('sail','启航'));
- }
- if(type==='ending'){
-   const all=collected(S)===9;
-   return '<canvas class="endArt" width="240" height="43" id="post"></canvas>'+
-    '<div class="center stack"><h3>'+(all?'九件失物，一封家书':'迟到的邮船')+'</h3></div>'+
-    '<p class="story">'+(all?'九件失物在船头亮了起来。阿栗拆开最后一封信，念到一半，抬起爪子擦了擦鼻尖。':'船铃响了三短一长。阿栗把第一封信塞进阿澄怀里，纸边还挂着一小片海草。')+'</p>'+
-    '<p class="callout">'+(all?'“阿澄，我一直看得见你。你每点亮一盏灯，回家的路就短一截。明早开门吧，我给你带了热鱼汤。”':'“阿澄，给我留一盏灯。雾散了，我就回家。”')+'</p>'+
-    '<div class="cols3">'+statTag('航程',formatDuration(S.elapsed))+statTag('击退',S.isles.reduce((n,a)=>n+count(a.kills)+(a.boss?1:0),0))+statTag('失物',collected(S)+' / 9')+'</div>'+
-    '<p class="small">'+(all?'打开海图，随时能回去逛逛。也可以带上围巾，开始下一趟航程。':'用海图回到其他岛屿，寻回九件失物，再来这座航门读完整的信。')+'</p>'+
-    footer(button('next','下一趟航程'),action('resume','自由巡岛'));
- }
- if(type==='death')return '<div class="center stack"><div class="huge">'+icon('lantern')+'</div><h3>阿栗捞起了你和那盏灯。</h3><p>已经点亮的潮灯、装备和失物都还在。回码头会补满生命，药水至少补到两瓶。</p></div>'+
-  '<div class="callout">'+(zone.lights===7&&!zone.boss?isle.hint:'红色是敌人的攻击范围。翻滚能躲开伤害，放灯可以清掉身边的潮弹。')+'</div>'+
+ if(type==='sail')return footer(button('resume','再逛逛'),action('sail','去'+seasons[S.stage+1].name));
+ if(type==='death')return '<b>阿栗把你捞回来了。收获都在。</b>'+
   footer(button('soft',options.soft?'轻松模式已开':'开启轻松模式'),action('retry','回码头再试'));
- if(type==='level')return '<div class="center"><h3>阿澄 · Lv. '+S.lv+'</h3><p class="small">攻击 +2 · 生命上限 +8 · 恢复至多 33 点生命</p></div>'+
-    '<div class="cols3 perkset">'+perks.map((p,i)=>button('perk/'+i,icon(p.icon,i+1)+'<b>'+p.name+'</b><small>'+p.text+'</small><span class="tag">'+S.perks[i]+' 级 → '+(S.perks[i]+1)+' 级</span>','pick tall')).join('')+'</div><p class="small center">'+(touch?'点选一项天赋。':'点击或按 1、2、3 选一项天赋。')+'</p>';
+ if(type==='level')return '<b>升到 '+S.lv+' 级 · 选一项天赋</b><div class="cols3">'+
+   perks.map((p,i)=>button('perk/'+i,icon(p.icon,i+1)+p.name)).join('')+'</div>';
  return '';
 }

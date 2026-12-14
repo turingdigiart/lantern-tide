@@ -23,7 +23,7 @@
           <span class="experience"><small>EXP</small><span class="gauge xp"><span class="fill" id="xp"></span></span><span id="xpTxt"></span></span>
         </span>
       </button>
-      <button id="wealth" data-cmd="shopPath" title="金币 · 找阿栗补给" class="frame"><i data-icon="coin"></i><span id="coinTxt"></span></button>
+      <button id="wealth" data-cmd="shopPath" title="金币 · 找阿栗" class="frame"><i data-icon="coin"></i><span id="coinTxt"></span></button>
       <span id="saveWarn" hidden>请导出备份</span>
     </div>
     <div id="heading">
@@ -46,6 +46,7 @@
       <div class="gauge"><span class="fill" id="bossHp"></span></div>
     </div>
     <div id="lowerLeft" class="dock">
+      <button class="button-slot" data-cmd="pets" title="潮灵与小屋 · P"><span class="frame tile"><i data-icon="star"></i><kbd>P</kbd></span><span class="slot-name">潮灵</span></button>
       <button class="button-slot" data-cmd="bag" title="装备与道具 · B"><span class="frame tile"><i data-icon="bag"></i><kbd>B</kbd><em id="newGear" hidden></em></span><span class="slot-name">行囊</span></button>
       <button class="button-slot" data-cmd="book" title="收集图鉴 · N"><span class="frame tile"><i data-icon="book"></i><kbd>N</kbd></span><span class="slot-name">手札</span></button>
     </div>
@@ -64,6 +65,7 @@
   <div id="shade" hidden>
     <section id="panel" class="frame" role="dialog" aria-modal="true" aria-labelledby="panelTitle"></section>
   </div>
+  <button id="speech" data-cmd="line" aria-live="polite" hidden></button>
   <div id="toast" role="status" aria-live="polite" hidden></div>
   <input type="file" hidden id="loadFile" accept=".json,application/json">
   <noscript>这是一款离线游戏。请允许浏览器运行脚本，再打开游戏。</noscript>

@@ -20,11 +20,12 @@ function hitFoe(e,amount,lamp=false,source=hero,finisher=false){
  if(S.equip[2]===5&&S.hp<stats.maxHp){
    const n=min(stats.maxHp-S.hp,8);S.hp+=n;note(hero,'+'+n,'#89ffb0',25);
  }
+ Pets.kill(e);
  if(isBoss){
    zone.boss=true;objects[1].active=true;boss=null;combat=0;bossBanner=0;
    shots=shots.filter(p=>p.friendly);
    gain(40,44,e);sfx('bossWin');shake=4;
-   hero.inv=max(2,hero.inv);remainingPause=.12;pendingStory='boss';
+   hero.inv=max(2,hero.inv);remainingPause=.12;pendingStory=withEcho('boss');
    S.hp=stats.maxHp;
  }else{
    zone.kills|=1<<e.id;
@@ -237,6 +238,7 @@ function heroStep(dt){
  if(panel)return;
  if(pad.queued.has('dash'))beginDash(dir?.x,dir?.y);
  if(pad.queued.has('lamp'))pulse();
+ if(panel)return;
  if(pressed('atk'))strike();
  if(hero.dash>0){
    const d=min(hero.dash,dt)*255;
@@ -269,7 +271,7 @@ function simulate(dt){
  if(panel)return;
  if(remainingPause>0){remainingPause-=dt;return}
  t+=dt;S.elapsed+=dt;combat=max(0,combat-dt);
- decay(dt);heroStep(dt);pad.queued.clear();
+ decay(dt);Pets.step(dt);heroStep(dt);pad.queued.clear();
  if(!panel){
    for(const e of enemies){
      if(e.hp<=0||pendingStory||panel)continue;
@@ -279,7 +281,7 @@ function simulate(dt){
  }
  enemies=enemies.filter(e=>e.hp>0);
  updateCamera();updateHint();
- if(!panel&&pendingStory){const p=pendingStory;pendingStory='';openPanel(p)}
+ if(!panel&&pendingStory){const p=pendingStory;pendingStory='';playStory(p,'boss')}
  if(!panel&&points(S))openPanel('level');
  timeToSave-=dt;
  if(timeToSave<=0&&dirty&&!saveLock)save();

@@ -1,6 +1,6 @@
 const moves={KeyW:'up',KeyA:'left',KeyS:'down',KeyD:'right',ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'};
 const skills={KeyJ:'atk',KeyK:'lamp',Space:'dash',ShiftLeft:'dash',ShiftRight:'dash',KeyQ:'potion',KeyE:'use'};
-const menus={KeyM:'map',KeyB:'bag',KeyI:'bag',KeyN:'book',KeyV:'mute',Escape:'pause',KeyP:'pause',KeyH:'help'};
+const menus={KeyM:'map',KeyB:'bag',KeyI:'bag',KeyN:'book',KeyV:'mute',Escape:'pause',KeyP:'pets',KeyH:'help'};
 const activeKeys=new Set(),buttonFor=line=>document.querySelector('[data-act="'+line+'"]');
 let stickId=null,mouseAnchor=null,touchOverride=false;
 function clearPad(){
@@ -17,22 +17,24 @@ function down(e){
  if(panel){
    const typing=e.target?.tagName==='INPUT';
    if(e.repeat||typing)return;
-   if(code==='Escape'||code==='KeyP'||(m&&m===panel)){
+   if(panel==='story'&&['KeyE','Enter','Space'].includes(code)){e.preventDefault();advance();return}
+   if(code==='Escape'||(m&&m===panel)){
       e.preventDefault();dismiss();return;
    }
    if(code==='Enter'&&e.target.tagName!=='BUTTON'){
       e.preventDefault();
       const b=$('panel').querySelector('button.cta:not(:disabled):not(.danger)');
-      if(b&&panel!=='level')b.click();
+      if(b&&!['level','choice','side'].includes(panel))b.click();
       return;
    }
    if(panel==='level'&&/^(Digit|Numpad)[123]$/.test(code)){e.preventDefault();choosePerk(+code.at(-1)-1);return}
    if(['map','bag','book'].includes(panel)&&['map','bag','book','help','mute'].includes(m)){e.preventDefault();actionCommand(m);return}
-   if(code==='KeyE'&&['loot','gift','relic','boss','sail','ending'].includes(panel)){
+   if(code==='KeyE'&&panel==='sail'){
      e.preventDefault();$('panel').querySelector('button.cta')?.click();
    }
    return;
  }
+ if(code==='Enter'&&reading>0){e.preventDefault();if(!e.repeat)showLine();return}
  if(!m&&!sk&&!dir&&code!=='Enter')return;
  e.preventDefault();
  if(e.repeat||activeKeys.has(code))return;
@@ -57,8 +59,8 @@ function clickTarget(p,map=false){
  const dPad=touch?6:0;
  const nearbyTarget=[...objects,...enemies].filter(o=>o.hp!==0&&!(o.active&&['light','chest'].includes(o.type)))
    .map(o=>{
-      const h={light:54,npc:29,chest:21,gate:78,hidden:15,boss:51}[o.type]||22;
-      const r={light:18,gate:23,boss:25}[o.type]||13;
+      const h={light:54,pet:o.i===6?60:22,shore:29,npc:29,chest:21,gate:78,hidden:15,boss:51}[o.type]||22;
+      const r={light:18,pet:o.i===6?24:13,gate:23,boss:25}[o.type]||13;
       const dx=abs(p.x-o.x),dy=p.y-o.y;
       const d=map?len(p,o):(dx<r+dPad&&dy<7+dPad&&dy>-(h+dPad)?hypot(dx,dy+h/2)*.6:Infinity);
       if(map&&o.type==='hidden'&&!o.active)return {o,d:Infinity};
@@ -151,7 +153,7 @@ $('loadFile').addEventListener('change',importSave);
 let lastFrame=0,acc=0,previousPanel='';
 function frame(stamp){
  const dt=lastFrame?clamp((stamp-lastFrame)/1000,0,.10):0;lastFrame=stamp;
- acc+=dt;
+ readTime(dt);acc+=dt;
  while(acc>=1/60){simulate(1/60);acc-=1/60}
  if(!panel||panel!==previousPanel||hudDirty||viewport.w!==innerWidth){
    renderWorld();syncHud();
@@ -160,6 +162,7 @@ function frame(stamp){
 }
 function boot(){
  resize();
+ for(const b of document.querySelectorAll('#hud button[title]'))b.setAttribute('aria-label',b.title);
  $('face').innerHTML=icon('portrait');hydrate($('hud'));
  const favicon=document.createElement('link');favicon.rel='icon';favicon.href=iconData('lantern');document.head.appendChild(favicon);
  S=readSlot();enter(S.stage,true);

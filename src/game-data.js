@@ -1,4 +1,4 @@
-/* 潮灯旅人 · TIDELIGHT   /   TECH-GAME-002  v001
+/* 潮灯旅人 · TIDELIGHT   /   TECH-GAME-002  v002
    Design, code, pixel atlas and score are embedded for offline play. */
 const $ = id => document.getElementById(id);
 const {sin,cos,hypot,abs,round,floor,ceil,max,min,PI,atan2,random}=Math, TAU=2*PI;
@@ -7,17 +7,17 @@ const bearing=(a,b)=>atan2(b.y-a.y,b.x-a.x), unit=(a,r=1)=>({x:cos(a)*r,y:sin(a)
 const bit=(mask,i)=>!!(mask&(1<<i)), count=mask=>{let n=0;for(;mask;mask>>=1)n+=mask&1;return n};
 const seasons=[
  {name:'青螺湾',roman:'I',moon:'晨潮',color:'#64efca',boss:'礁石巨蟹',loot:'贝壳',icon:'shell',gear:'贝铃',song:[62,66,69,71,73,76,78,81],
-  start:'邮船一整夜都没靠岸。阿澄，我守着码头，你去点灯吧。桥边那只箱子，先打开看看。',quest:'今天退潮，沙滩上有几处亮闪闪的。拿灯照照，帮我找三枚贝壳吧。',thanks:'听见没？三枚贝壳一碰，和邮船的铃声一模一样。贝铃归你。',
-  clear:'礁石裂开，露出船头的铜牌。阿澄拂去沙粒，认出了“枫渡”两个字。',hint:'看准红线，朝侧面滚开。等巨蟹停下，再追上去连斩。',
-  relics:[['刻字螺','“阿澄收”。笔画歪了，最后一笔拖得好长。'],['风琴贝','贴在耳边，能听到三短一长的船铃声。'],['朱印蚌','壳里夹着一枚旧邮戳，红枫叶还在滴水。']]},
+  start:'邮船一整夜都没靠岸。阿澄，我守着码头，你去点灯吧。桥边那只箱子，先打开看看。',quest:'今天退潮，沙滩上有几处亮闪闪的。拿灯照照，帮我找三枚贝壳吧。',
+  hint:'看准红线，朝侧面滚开。等巨蟹停下，再追上去连斩。',
+  relics:[]},
  {name:'枫渡',roman:'II',moon:'晚潮',color:'#ffbf71',boss:'赤翎枭',loot:'火羽',icon:'feather',gear:'枫羽扣',song:[57,60,64,67,69,72,76,79],
-  start:'昨晚有只枭落在桅杆上，胸口还系着邮袋。我喊它，它就往东飞。',quest:'它换下的三根火羽还在岛上。捡回来，我给你的围巾做个扣子。',thanks:'你看，最小的一根羽毛还温着。枭去送信了，咱们也别落后。',
-  clear:'邮袋里全是寄给守灯人的信。最底下压着一张湿漉漉的航图，尽头有弯紫色的月牙。',hint:'脚下冒出红圈就走开。等飞焰扑到面前，再放灯把它们冲散。',
-  relics:[['炭笔翎','焦黑的羽尖在石上写得出字。有人拿它画了条船。'],['暮金羽','羽轴里藏着一张小纸条，上面写着“我等灯亮”。'],['双生翎','两片羽毛缠在一起，一片朝东，一片指向月亮。']]},
+  start:'昨晚有只枭落在桅杆上，胸口还系着邮袋。我喊它，它就往东飞。',quest:'它换下的三根火羽还在岛上。捡回来，我给你的围巾做个扣子。',
+  hint:'脚下冒出红圈就走开。等飞焰扑到面前，再放灯把它们冲散。',
+  relics:[]},
  {name:'望月礁',roman:'III',moon:'夜潮',color:'#deacff',boss:'溟渊章王',loot:'月珠',icon:'pearl',gear:'月盏',song:[55,59,62,66,67,71,74,78],
-  start:'看到礁石上的绳结了吗？邮船在这里抛了锚。最后三盏灯，咱们一起点。',quest:'水里有三颗月珠。要是把它们都找齐，船上的人就能看见整个海湾。',thanks:'三颗月珠盛在盏里，像极了咱家门前的灯。把它带上，夜再长也不怕。',
-  clear:'海面静了。灯下有根快磨断的缆绳，另一头系着那艘迟到的邮船。',hint:'章王发怒时会连放两波潮弹。接着留意脚下的红圈，触腕会拍下来三次。',
-  relics:[['弦月珠','珠子沉甸甸的，里面映着一扇开着灯的窗。'],['潮眼珠','跟着它的亮光，一条断掉的锚链浮上水面。'],['满月珠','月光凑成一个地址，青螺湾，第一座灯塔。']]}
+  start:'看到礁石上的绳结了吗？邮船在这里抛了锚。最后三盏灯，咱们一起点。',quest:'水里有三颗月珠。要是把它们都找齐，船上的人就能看见整个海湾。',
+  hint:'章王发怒时会连放两波潮弹。接着留意脚下的红圈，触腕会拍下来三次。',
+  relics:[]}
 ];
 const foeNames={slime:'芽团',crab:'钳甲蟹',wisp:'引火灵'};
 const gearNames=['佩剑','护衣','饰物'];
@@ -54,7 +54,7 @@ function island(){
  return {lights:0,chests:0,found:0,revealed:0,kills:0,boss:false,gift:false,coins:0};
 }
 function fresh(run=1,skins=1,skin=0){
- return {version:1,run,stage:0,unlocked:0,isles:[island(),island(),island()],
+ return {version:2,pets:Pets.fresh(),log:voyage(),run,stage:0,unlocked:0,isles:[island(),island(),island()],
   lv:1,xp:0,perks:[0,0,0],coins:24,potions:3,honey:1,
   gear:7,equip:[0,1,2],skins,skin,hp:100,shield:0,cleared:false,
   x:null,y:null,elapsed:0,falls:0,opened:false,stamp:0};
@@ -72,7 +72,7 @@ const points=s=>s.lv-1-s.perks.reduce((n,v)=>n+v,0);
 const collected=s=>s.isles.reduce((n,i)=>n+count(i.found),0);
 const rank=s=>min(s.run-1,4);
 const formatDuration=n=>floor(n/60)+' 分 '+floor(n%60)+' 秒';
-const storeKey='cn.ttl.tidelight.v1';
+const legacyKey='cn.ttl.tidelight.v1',storeKey='cn.ttl.tidelight.v2';
 const settingKey=storeKey+'.options';
 let sessionLocal=true;
 function stored(k){try{return localStorage.getItem(k)}catch{sessionLocal=false;return null}}
@@ -99,8 +99,8 @@ function decode(input){
  if(typeof input!=='string'||input.length>32000)throw Error('存档大小异常');
  const v=JSON.parse(input),s=v?.data,int=(n,end,lo=0)=>Number.isInteger(n)&&n>=lo&&n<=end;
  const ok=cond=>{if(!cond)throw Error('无法识别这份存档')};
- ok(v?.game==='TIDELIGHT'&&s?.version===1&&digest(JSON.stringify(s))===v.checksum);
- ok(int(s.run,1e6,1)&&int(s.unlocked,2)&&int(s.stage,s.unlocked)&&int(s.lv,MAXLV,1)&&int(s.xp,expCost(s.lv)-1));
+ ok(v?.game==='TIDELIGHT'&&[1,2].includes(s?.version)&&digest(JSON.stringify(s))===v.checksum);
+ ok(int(s.run,1e6,1)&&int(s.unlocked,2)&&int(s.stage,s.version===1?s.unlocked:2)&&int(s.lv,MAXLV,1)&&int(s.xp,expCost(s.lv)-1));
  ok(int(s.coins,1e6)&&int(s.potions,MAXPOT)&&int(s.honey,MAXPOT)&&int(s.shield,35));
  ok(int(s.gear,8191,7)&&(s.gear&7)===7&&int(s.skins,15,1)&&(s.skins&1)&&int(s.skin,3)&&bit(s.skins,s.skin));
  const triple=(a,cond)=>Array.isArray(a)&&a.length===3&&a.every(cond);
@@ -110,5 +110,9 @@ function decode(input){
  ok(typeof s.cleared==='boolean'&&(!s.cleared||s.isles[2].boss)&&typeof s.opened==='boolean'&&int(s.falls,1e6));
  ok(int(s.hp,stat(s).maxHp)&&int(s.stamp,Number.MAX_SAFE_INTEGER)&&Number.isFinite(s.elapsed)&&s.elapsed>=0&&s.elapsed<1e9);
  ok([s.x,s.y].every(n=>n===null||Number.isFinite(n)));
+ if(s.version===1)migrate(s);
+ ok(validVoyage(s)&&Pets.valid(s));
+ ok(s.pets.xp.every((v,i)=>v===-1||s.log.shores[floor(i/2)].visited));
+ ok(s.pets.training===-1||s.log.cottage);
  return s;
 }

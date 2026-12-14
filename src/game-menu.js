@@ -7,7 +7,7 @@ function systemView(name){
    '<div class="well stack"><div class="duo">'+toggle('mute','声音',!options.mute)+toggle('music','配乐',options.music)+toggle('shake','震屏',options.shake)+toggle('guide','提示',options.guide)+'</div>'+
    '<div class="spread"><p class="small">轻松模式降低 42% 受伤量，随时可切换。</p>'+toggle('soft','轻松',options.soft)+'</div>'+
    '<div class="spread"><p class="small">切换触屏按键和摇杆。</p>'+toggle('touch','触屏',touch)+'</div></div>'+
-   '<div class="spread small"><span>'+isle.name+' · 第 '+S.run+' 趟</span><span>'+formatDuration(S.elapsed)+'</span><span>v001</span></div>';
+   '<div class="spread small"><span>'+isle.name+' · 第 '+S.run+' 趟</span><span>'+formatDuration(S.elapsed)+'</span><span>v002</span></div>';
  if(name==='help'){
    const controls=[
      ['移动','WASD / 方向键','拖左下摇杆，或点地面寻路。'],
@@ -17,7 +17,8 @@ function systemView(name){
      ['互动','E','靠近宝箱、失物、阿栗或航门，也可直接点它们。'],
      ['药水','Q','恢复生命。海盐蜜糖放在行囊里。'],
      ['行囊 / 手札','B / N','换装备、看天赋和失物线索。'],
-     ['海图','M','点海图上的目的地，或乘船回已到过的岛。'],
+     ['海图','M','点地名搭小艇。浅滩能捡失物、接委托，正航才能点灯、开箱。'],
+     ['潮灵','P','靠近潮灵互动，闪三短一长。去青螺湾的灯塔小屋喂养、训练。'],
      ['声音 / 暂停','V / Esc','切换声音，暂停或返回。']
    ];
    return '<p class="callout">邮船迷了路。每到一座岛，先点亮三盏潮灯。击退守卫，航门就开了。找不到路时，点画面上方的目标。</p>'+
@@ -25,7 +26,7 @@ function systemView(name){
      action('resume','我去试试');
  }
  if(name==='save'){
-   const msg=saveLock?'旧存档读不出来，或另一页保存了新进度。自动保存已暂停。先导出本页进度，再刷新或导入备份。':
+   const msg=saveLock?'旧存档读不出来，或另一页保存了新进度。本页已暂停自动保存。先导出本页进度，再刷新或导入备份。':
      sessionLocal?'已开启自动存档。换浏览器、移动文件或清理站点数据前，请先导出一份备份。':'浏览器没有提供本地存储。关闭前请手动导出备份。';
    return '<div class="well stack"><h3>'+isle.name+' · Lv. '+S.lv+'</h3><p>第 '+S.run+' 趟航程 · 失物 '+collected(S)+' / 9 · '+formatDuration(S.elapsed)+'</p><p class="small">'+msg+'</p></div>'+
      footer(button('importFile','导入备份'),action('export','导出存档'))+
@@ -39,7 +40,7 @@ function systemView(name){
  }
  if(name==='reset'){
    return '<div class="center stack"><div class="huge">'+icon('compass')+'</div><h3>'+(panelData.next?'第 '+(S.run+1)+' 趟航程':'回到第一天的青螺湾')+'</h3></div>'+
-    '<p>'+(panelData.next?'保留已解锁的围巾。敌人的生命和攻击会逐趟增加，直到第 5 趟。':'已解锁的围巾会留下。')+'等级、装备、金币和收集进度将重置。想保留这趟航程，请先导出存档。</p>'+
+    '<p>'+(panelData.next?'保留已解锁的围巾。敌人的生命和攻击会逐趟增加，直到第 5 趟。':'已解锁的围巾会留下。')+'等级、装备、金币、选择、拾遗和潮灵都会重置。想保留这趟航程，请先导出存档。</p>'+
     '<p class="small">此操作会替换当前存档。</p>'+button('export','先导出当前存档')+footer(button('cancel','返回'),button('confirmReset','确认启航','cta danger'));
  }
  return '';
@@ -47,25 +48,31 @@ function systemView(name){
 function renderPanel(){
  const tab=panel,container=$('panel'),z=panelData;
  const menus={
+   story:['book','潮声'],journal:['book','航程回忆',true],side:['map','岛民委托'],
+   choice:['lantern','阿澄的心事'],pets:['star',z.home?'灯塔小屋':'潮灵',true],
    bag:['bag','行囊',true],book:['book','拾遗手札',true],shop:['shop','阿栗的杂货铺',true],map:['map','航海图',true],
-   loot:['chest','宝箱开了'],gift:['npc','阿栗的回礼'],relic:[isle.icon,'找回失物'],boss:['light','航门亮了'],
-   sail:['compass','离岛'],ending:['lantern','归航'],level:['star','选择天赋',true],death:['wave','被浪卷回码头'],
+   sail:['compass','离岛'],level:['star','选择天赋',true],death:['wave','被浪卷回码头'],
    pause:['pause','暂停'],help:['book','冒险指南'],save:['bag','本地存档'],import:['book','导入存档'],reset:['compass','重新启航']
  };
  if(!tab||!menus[tab])return;
  const [key,title,wide]=menus[tab];
- const scroll=container.querySelector('.section')?.scrollTop||0;
+ const scroll=container.dataset.page===tab?container.querySelector('.section')?.scrollTop||0:0;
+ container.dataset.page=tab;
  container.className='frame'+(wide?' wide':'');
  const top='<div class="panel-head">'+icon(key)+'<h2 id="panelTitle">'+title+'</h2>'+
   (tab==='bag'||tab==='shop'?rightMoney():tab==='book'?'<span class="small gold">'+collected(S)+' / 9</span>':'')+
-  (['level','death'].includes(tab)?'':button('cancel',icon('close')+'<span style="font-size:0">关闭</span>','close'))+'</div>';
- const main=tab==='bag'?bagView():tab==='book'?bookView():tab==='map'?chartView():tab==='shop'?shopView():
+  (['level','death','choice'].includes(tab)?'':button('cancel',icon('close')+'<span style="font-size:0">关闭</span>','close'))+'</div>';
+ $('shade').dataset.mode=['choice','level','sail','side','death','story','pets'].includes(tab)?tab:'menu';
+ const main=tab==='story'?storyView():tab==='journal'?journalView():tab==='side'?sideView():tab==='pets'?Pets.view():
+  tab==='choice'?'<b>捎给奶奶 · '+Story.choice.prompt+'</b><div class="duo">'+Story.choice.ways.map((w,n)=>button('reply/'+n,w.action)).join('')+'</div>':
+  tab==='bag'?bagView():tab==='book'?bookView():tab==='map'?chartView():tab==='shop'?shopView():
   ['pause','help','save','import','reset'].includes(tab)?systemView(tab):stageView(tab);
  container.innerHTML=top+section(main);hydrate(container);
  if(tab==='map')paintChart($('chart'),z.i??S.stage,true);
- if(tab==='ending')endingArt($('post'));
+ if(tab==='story'&&$('granny'))grannyPortrait($('granny'));
+ if(tab==='story'&&$('postcard'))drawPostcard($('postcard'));
  const area=container.querySelector('.section');
- if(area)area.scrollTop=scroll;
+ if(area)area.scrollTop=['story','pets','map','choice','side'].includes(tab)?0:scroll;
 }
 function exportSave(){
  save(true);
@@ -88,6 +95,7 @@ function replaceSlot(snapshot){
  if(!sessionLocal)toast('浏览器未能保存，请在离开前导出。','bag');
 }
 function goToShop(){
+ if(!sailing()){if(S.stage===0)startVoyage();else openPanel('map',{i:S.unlocked});return}
  if(panel)closePanel();
  const o=objects[0];if(len(hero,o)<interactRange(o))interact(o);else approach(o,true);
 }
@@ -99,7 +107,22 @@ function navigateTo(o,explicit=false){
 function actionCommand(command){
  const [cmd,arg]=command.split('/'),i=Number(arg);
  if(!['objective','use','confirmReset','confirmImport','sail','resume','retry','wear','buy','equipLoot','perk','honey','drink','mute'].includes(cmd))sfx('click');
+ if(cmd.startsWith('pet')&&cmd!=='pets'){Pets.command(command);return}
  switch(cmd){
+ case 'line':showLine();break;
+ case 'pets':openPanel('pets');break;
+ case 'read':advance();break;
+ case 'skip':advance(true);break;
+ case 'reply':chooseReply(i);break;
+ case 'journal':openPanel('journal');break;
+ case 'replay':if(panel==='journal')playStory([arg],'journal',{},'',true);break;
+ case 'resolve':resolveSide(i);break;
+ case 'mail':
+   if(!S.log.letters||combat>0)break;
+   if(S.stage!==0)travel(0);
+   navigateTo(catDoor,true);break;
+ case 'walk':navigateTo(objects.find(o=>o.type==='shore'&&o.i===i),true);break;
+ case 'lost':navigateTo(objects.find(o=>o.type==='hidden'&&o.i===i),true);break;
  case 'cancel':dismiss();break;
  case 'resume':closePanel();if(points(S))openPanel('level');break;
  case 'hint':case 'help':openPanel('help',{back:panel==='pause'?'pause':''});break;
@@ -108,8 +131,8 @@ function actionCommand(command){
  case 'export':exportSave();break;
  case 'importFile':$('loadFile').click();break;
  case 'confirmImport':if(panel==='import'&&pendingImport)replaceSlot(pendingImport);break;
- case 'reset':case 'next':openPanel('reset',{back:panel,next:cmd==='next'});break;
- case 'confirmReset':if(panel==='reset')replaceSlot(fresh(panelData.next?S.run+1:1,S.skins,S.skin));break;
+ case 'reset':case 'next':if(cmd!=='next'||S.log.letters)openPanel('reset',{back:panel,next:cmd==='next'});break;
+ case 'confirmReset':if(panel==='reset'&&(!panelData.next||S.run<1e6))replaceSlot(fresh(panelData.next?S.run+1:1,S.skins,S.skin));break;
  case 'soft':case 'mute':case 'guide':case 'music':case 'shake':case 'touch':
    if(cmd==='touch'){touch=!touch;resize()}
    else{options[cmd]=!options[cmd];write(settingKey,JSON.stringify(options))}
@@ -118,12 +141,17 @@ function actionCommand(command){
    }
    hudDirty=true;tipKey='';if(panel)renderPanel();else updateHint();break;
  case 'retry':retry();break;
- case 'sail':travel(S.stage+1);break;
- case 'travel':if(i>=0&&i<=S.unlocked&&combat<=0)travel(i);break;
+ case 'sail':embark();break;
+ case 'travel':if(i>=0&&i<=2&&combat<=0)travel(i);break;
  case 'port':returnPort();break;
  case 'map':openPanel('map',{i:S.stage});break;
  case 'chart':panelData.i=i;renderPanel();break;
  case 'objective':{
+   if(S.stage===2&&getObjective().to===null&&sailing()){
+     if(combat>0)toast('离开战斗才能乘船。','map');else actionCommand('mail');
+     break;
+   }
+   if(!sailing()){if(S.stage===0)startVoyage();else travel(S.unlocked);break}
    const target=getObjective().to;
    navigateTo(target,true);break;
  }
@@ -142,8 +170,6 @@ function actionCommand(command){
  case 'slot':panelData={tab:'gear',slot:i};renderPanel();break;
  case 'item':panelData.id=i;renderPanel();break;
  case 'wear':equip(i);renderPanel();break;
- case 'equipLoot':closePanel();equip(i);break;
- case 'store':unseenItem=true;dismiss();break;
  case 'drink':usePotion();renderPanel();break;
  case 'honey':useHoney();renderPanel();break;
  case 'book':openPanel('book',{i:S.stage});break;

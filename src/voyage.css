@@ -1,0 +1,112 @@
+/* Field UI leaves the horizon and the player's feet clear. */
+#hud .frame{background:#112943ce;box-shadow:0 0 0 1px #0d233a,0 2px 5px #132a3938;border-radius:.55rem}
+#status{width:10.8rem}
+#hero{padding:.22rem .52rem .22rem .27rem;gap:.4rem}
+#hero .face{background:none;box-shadow:none}
+#hero .face i{width:2.35rem;height:2.35rem}
+#hero .vitals{gap:.16rem}
+#hero .gauge{height:.52rem;border:0;box-shadow:none;border-radius:.5rem}
+#hero .meter-text,#hero .experience small,#hero #xpTxt,.slot-name,.dec,.placard:before,.placard:after,#audioBtn,#wealth,#smallMap,#mapChip kbd{display:none}
+#hero .experience .gauge{height:.21rem}
+#hero .who strong,#lv{font-size:.8rem;letter-spacing:0}
+#tools,#switches{flex-direction:row;gap:.55rem}
+#mapChip,#switches .square{height:2.76rem;width:2.76rem}
+#mapChip i{position:static;width:1.94rem;height:1.94rem}
+#heading{gap:.58rem;flex-direction:row;align-items:center}
+#heading .placard{background:none;box-shadow:none;min-width:auto;padding:0}
+#stage{font-size:1rem;letter-spacing:.08em;color:#fff7df;text-shadow:1px 1px 2px #142236,-1px -1px 2px #142236,0 1px 3px #142236}
+#heading #quest,.hint,#toast{padding:.4rem .64rem;box-shadow:none;background:#0a2138bf;font-size:.87rem;border-radius:2rem}
+#quest i{width:1.1rem;height:1.1rem}
+#actions .tile,#lowerLeft .tile{border:1px solid #ffe7a478}
+#hud .dock{gap:.68rem}
+#hud .tile{width:2.92rem;height:2.92rem}
+#hud .tile i{width:2.18rem;height:2.18rem}
+#hud kbd{border:none;background:#142f44d9;font-size:.68rem}
+.touch #actions #atkBtn .tile{width:4rem;height:4rem;border-radius:50%}
+.touch #actions .tile{width:3.42rem;height:3.42rem;border-radius:50%}
+.touch #actions #drinkBtn{bottom:5.1rem;right:5.52rem}
+.touch #actions #lampBtn{bottom:5.35rem}
+.touch #actions #dashBtn{right:5.55rem}
+.touch #hud .dock{gap:.6rem}
+#speech{position:absolute;z-index:3;bottom:11.5%;left:50%;transform:translateX(-50%);max-width:min(28rem,87vw);width:max-content;min-height:2.35rem;gap:.55rem;line-height:1.58;box-shadow:0 2px 8px #09152742;background:#0e233bd9;border-radius:.7rem;font-weight:500;font-size:clamp(14px,1rem,18px);padding:.52rem .9rem;text-align:left;animation:riseIn .2s ease-out;transition:opacity .32s;pointer-events:auto}
+#speech span{min-width:0}
+#speech i,#nan{width:2.35rem;height:2.35rem;flex:none}
+#speech b{color:#ffdb88}
+#speech.hush{opacity:0}
+#card{position:absolute;width:min(22rem,78vw);left:50%;transform:translateX(-50%);bottom:calc(100% + .45rem);box-shadow:0 0 0 2px #302839}
+@keyframes riseIn{from{opacity:0;translate:0 .2rem}to{opacity:1;translate:0}}
+#game:has(#speech:not([hidden])) #hint{display:none}
+#game:has(#speech:not([hidden])) #guide{bottom:var(--safeB)}
+#shade:not([hidden]){backdrop-filter:none;background:#05152757}
+#shade:not([hidden])~#speech{display:none}
+#shade[data-mode]:not([data-mode="menu"]){background:none;align-items:flex-end;padding-bottom:6vh}
+#shade:not([data-mode="menu"]) #panel:not([data-page="pets"]){width:min(96vw,25rem);padding:.6rem .82rem;background:#10283ded;border-radius:.8rem;box-shadow:0 2px 7px #031c34a8}
+#shade:not([data-mode="menu"]) #panel-head,#shade:not([data-mode="menu"]) .panel-head{position:absolute;top:0;right:0;border:none;padding:0;z-index:5}
+#shade:not([data-mode="menu"]) .panel-head>*:not(.close){display:none}
+#shade:not([data-mode="menu"]) .panel-head .close{box-shadow:none;border-radius:50%;height:2rem;width:2rem;background:none}
+#shade:not([data-mode="menu"]) .section{padding:0;gap:.52rem;text-align:center}
+#shade:not([data-mode="menu"]) .section>b{color:#ffe5a7;font-size:.96rem;font-weight:600}
+#shade:not([data-mode="menu"]) .minor,#shade:not([data-mode="menu"]) .cta{padding:.54rem .6rem;min-height:2.62rem;font-size:.92rem;border-radius:.46rem;box-shadow:none;border:none}
+#shade[data-mode="sail"] .close,#shade[data-mode="story"] .close{display:none}
+#shade[data-mode="pets"]{padding:0}
+#shade #panel[data-page="pets"]{width:100%;height:100%;box-shadow:none;max-width:none;padding:0;background:none;animation:none}
+#panel[data-page="pets"]>.section{width:100%;height:100%;padding:0;gap:0;overflow:hidden}
+#shade[data-mode="pets"] .panel-head .close{background:#11273aca;width:2.9rem;height:2.9rem;top:var(--safeT);right:var(--safeR)}
+#shade[data-mode="pets"]:not([hidden])~#speech[data-scene="cottage"]{display:flex;z-index:6;top:var(--safeT);bottom:auto;max-width:min(24rem,68vw)}
+.verse{display:flex;text-align:left;align-items:center;gap:.6rem}
+#granny,.verse i{width:2.7rem;height:2.7rem}
+#postcard{width:100%;height:auto}
+#toast{bottom:26%}
+@media(min-width:761px){
+ #guide,.touch #guide{bottom:var(--safeB);left:50%;max-width:34%}
+ .touch #lowerLeft{left:calc(var(--safeL) + 10rem)}
+}
+@media(max-width:760px){
+ #status{width:9.4rem}
+ #hero .face i{width:2rem;height:2rem}
+ #heading #quest{font-size:.91rem;min-height:2.45rem}
+ #hud .dock{gap:.42rem}
+ .touch #hud .tile,.touch #actions #atkBtn .tile{width:3rem;height:3rem}
+ .touch #hud #lowerLeft .tile{width:2.72rem;height:2.72rem}
+ .touch #hud #actions .tile i{width:2.35rem;height:2.35rem}
+}
+@media(max-width:595px) and (orientation:portrait){
+ #status{width:10.2rem}
+ #heading{top:calc(var(--safeT) + 3.6rem);left:var(--safeL);transform:none}
+ #heading .placard{padding-left:.28rem}
+ #speech{bottom:auto;top:calc(var(--safeT) + 7.35rem);max-width:88vw}
+ #card{top:calc(100% + .4rem);bottom:auto}
+ #game #guide,.touch #game #guide{left:50%;bottom:calc(var(--safeB) + 14.2rem);max-width:78vw}
+ #guide .hint{min-height:2.4rem;padding:.36rem .7rem}
+ #game #toast{bottom:34%}
+ .touch #lowerLeft{left:var(--safeL);bottom:calc(var(--safeB) + 10.55rem)}
+ .touch #hud #lowerLeft .tile{width:3.05rem;height:3.05rem}
+ .touch #hud #actions .tile{width:3.42rem;height:3.42rem}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .touch #hud #lowerLeft{left:calc(var(--safeL) + 7.9rem)}
+ .touch #hud #guide,#game #guide{left:57%;bottom:var(--safeB);max-width:32%}
+ #speech{bottom:18%;max-width:min(23rem,54vw);padding:.3rem .7rem}
+ #speech i,#nan{width:1.92rem;height:1.92rem}
+ #card{width:52vw}
+ #guide .hint{min-height:2.6rem;padding:.38rem .55rem}
+ #hud #toast{bottom:12%}
+ #hud .hint{font-size:.88rem}
+ #hud #heading{gap:.4rem}
+ #hud #heading .placard{display:none}
+ #hud #bossRail{top:var(--safeT)}
+ #hud #heading.fighting{display:none}
+}
+
+#hud[inert] .dock,#hud[inert] #guide,#hud[inert] #stick{visibility:hidden}
+#shade[data-mode="choice"] #panel .section>b,#shade[data-mode="side"] #panel .section>b{padding-inline:1rem}
+#shade[data-mode="side"] .duo button{padding-inline:.2rem}
+#shade[data-mode="level"] .cols3 button{padding-inline:.15rem}
+#game:has(#speech:not([hidden])) #toast:not([hidden]){bottom:auto;top:15%}
+@media(max-width:595px) and (orientation:portrait){
+ #game:has(#speech:not([hidden])) #toast:not([hidden]){top:auto;bottom:34%}
+ #shade[data-mode="pets"]:not([hidden])~#speech[data-scene="cottage"]{top:4.3rem;max-width:88vw}
+}
+
+#game:has(#speech:not([hidden]):is([data-scene="short"],[data-scene="full"],[data-scene="2depart"],[data-scene="firstMail"])) :is(#guide,#quest){visibility:hidden}
+#hud .button-slot{min-width:2.84rem;min-height:2.84rem}

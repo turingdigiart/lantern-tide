@@ -21,15 +21,15 @@ while(!fs.existsSync(ancestor)){
 }
 if(inRepo(fs.realpathSync(ancestor)))throw Error('Destination resolves into the project.');
 const read=n=>fs.readFileSync(path.join(__dirname,n),'utf8');
-const modules=['data','engine','combat','audio','view','ui','menu','input'];
-const body=modules.map(n=>read('game-'+n+'.js')).join('\n\n');
+const modules=['data','engine','combat','audio','view','ui','menu','story','companions','input'];
+const body='const Story='+read('story.json')+';\n'+modules.map(n=>read('game-'+n+'.js')).join('\n\n');
 const script=read('art.js')+'\n\n(()=>{\n"use strict";\n'+body+'\n})();';
 new vm.Script(script,{filename:'tidelight.js'});
 if(/<\/script/i.test(script))throw Error('Inline script must not contain an end tag.');
 const html=read('game-shell.html')
-  .replace('/* STYLES */',()=>read('game.css')+'\n'+read('game-responsive.css'))
+  .replace('/* STYLES */',()=>read('game.css')+'\n'+read('game-responsive.css')+'\n'+read('voyage.css')+'\n'+read('companions.css'))
   .replace('/* SCRIPT */',()=>script);
-const name='潮灯旅人_v001_离线版.html';
+const name='潮灯旅人_v002_离线版.html';
 fs.mkdirSync(target,{recursive:true});
 if(inRepo(fs.realpathSync(target)))throw Error('Destination resolves into the project.');
 const output=path.join(target,name);

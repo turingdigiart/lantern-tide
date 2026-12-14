@@ -8,10 +8,14 @@ const run=vm.runInNewContext(
   'const {round,floor,ceil,min,max,hypot,abs}=Math;\n'+
   'function len(a,b){return hypot(a.x-b.x,a.y-b.y)}\n'+engine+
   '\n(stage,m)=>{S={stage};world=m;return pathfind}',{});
+const context=vm.createContext({Story:require('../src/story.json'),window:{matchMedia:()=>({})}});
+const points=vm.runInContext(['data','engine','story','companions'].map(n=>fs.readFileSync(path.join(__dirname,'..','src','game-'+n+'.js'),'utf8')).join('\n')+
+  '\n stage=>{S=fresh();S.stage=stage;hero={x:0,y:0};objects=[];Pets.enter();shoreObjects();'+
+  'return [...(stage?[]:[catDoor]),...objects.filter(o=>o.type==="pet"),...shoreSpots[stage].map(([x,y])=>({x,y}))]}',context);
 const reports=[];
 for(let stage=0;stage<3;stage++){
   const m=Art.map(stage),find=run(stage,m);
-  const anchors=[m.spawn,m.npc,m.gate,m.boss,...m.lights,...m.chests,...m.hidden,...m.enemies];
+  const anchors=[m.spawn,m.npc,m.gate,m.boss,...m.lights,...m.chests,...m.hidden,...m.enemies,...points(stage)];
   let routes=0,samples=0;
   for(const a of anchors)for(const b of anchors){
     if(a===b)continue;
@@ -31,7 +35,7 @@ for(let stage=0;stage<3;stage++){
     }
     routes++;
   }
-  assert.equal(routes,600);
+  assert.equal(routes,[1056,1056,930][stage]);
   reports.push({stage,routes,samples});
 }
 console.log(JSON.stringify({pass:true,reports}));
