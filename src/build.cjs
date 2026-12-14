@@ -29,7 +29,7 @@ if(/<\/script/i.test(script))throw Error('Inline script must not contain an end 
 const html=read('game-shell.html')
   .replace('/* STYLES */',()=>read('game.css')+'\n'+read('game-responsive.css')+'\n'+read('voyage.css')+'\n'+read('companions.css'))
   .replace('/* SCRIPT */',()=>script);
-const name='潮灯旅人_v002_离线版.html';
+const name='潮灯旅人_v003_离线版.html';
 fs.mkdirSync(target,{recursive:true});
 if(inRepo(fs.realpathSync(target)))throw Error('Destination resolves into the project.');
 const output=path.join(target,name);

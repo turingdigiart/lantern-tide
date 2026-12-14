@@ -97,31 +97,87 @@ const footer=(...parts)=>'<div class="footer">'+parts.join('')+'</div>';
 const money=n=>'<span class="row mono gold">'+icon('coin')+n+'</span>';
 const rightMoney=()=>'<span style="margin-left:.55rem">'+money(S.coins)+'</span>';
 const gearIcon=i=>i===12?icon('compass'):icon(slots[inventory[i].slot],inventory[i].grade);
-function detailLine(item){
- return [[item.atk,'攻击'],[item.hp,'生命'],[item.def,'防御']].filter(a=>a[0]).map(a=>a[1]+' +'+a[0]).join(' · ')||['起始佩剑','起始护衣','饰物效果'][item.slot];
+function previewLoadout(){
+ const equip=[...S.equip];
+ if(panelData.id!=null)equip[inventory[panelData.id].slot]=panelData.id;
+ return equip;
 }
-function comparison(i){
- const s=inventory[i].slot,temp=[...S.equip];temp[s]=i;
- const after=stat(S,temp),changes=[['atk','攻击'],['maxHp','生命'],['def','防御']];
- if(temp[2]===12||S.equip[2]===12)changes.push(['speed','移速']);
- return '<div class="'+(changes.length===3?'cols3':'duo')+'">'+changes.map(([k,n])=>{
-   const diff=round((after[k]-stats[k])*10)/10;
-   return statTag(n,stats[k]+(diff?'<small class="'+(diff>0?'teal':'red')+'"> '+(diff>0?'+':'')+diff+'</small>':''));
- }).join('')+'</div>';
+function paintFitting(canvas){
+ const ctx=canvas.getContext('2d'),[blade,armor,charm]=previewLoadout(),pose=panelData.pose||0;
+ const rect=(color,x,y,w,h)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h)};
+ // Harbor at dusk.
+ const sky=ctx.createLinearGradient(0,0,0,32);
+ sky.addColorStop(0,'#244578');sky.addColorStop(.5,'#9876a0');sky.addColorStop(1,'#ffc37c');
+ rect(sky,0,0,96,33);
+ for(let i=-7;i<=7;i++){
+   const r=round(Math.sqrt(56-i*i));
+   rect('#fff2b3',71-r,21+i,r*2+1,1);
+ }
+ for(const [x,y,w] of [[3,11,15],[14,9,9],[25,19,7],[60,19,8],[76,16,19],[12,25,27],[62,25,13]]){
+   rect('#ffbc9a',x,y,w,1);rect('#ffd895',x-4,y+1,w+9,1);
+ }
+ for(let x=0;x<96;x++){
+   let h=max(0,round(abs(x-54)*.29-5+sin(x*.3)*1.7));
+   rect('#565581',x,32-h,1,h);
+   h=max(0,round(abs(x-48)*.3-8+cos(x*.4)));
+   rect('#2e4868',x,32-h,1,h);
+ }
+ rect('#306384',0,32,96,26);rect('#518aaa',0,32,96,3);
+ for(let i=0;i<68;i++){
+   const x=i*43%96,y=32+i*17%14;
+   rect(abs(x-70)<8?'#ffc78b':'#65a7b4',x,y,i%6+1,1);
+ }
+ for(let y=44;y<58;y+=5){
+   rect('#402d41',0,y,96,5);rect('#985456',0,y,96,4);rect('#db8261',0,y,96,1);
+   for(let x=(y*8)%29;x<96;x+=29){rect('#5c384c',x,y,1,4);rect('#b86a58',x+3,y+2,12,1)}
+ }
+ for(const x of [2,86]){
+   rect('#302d47',x,33,8,17);rect('#a75a52',x+2,34,2,14);rect('#f8af69',x,33,8,2);
+   for(let j=0;j<3;j++)rect('#ce8460',x-1,38+j*2,10,1);
+ }
+ for(let x=0;x<96;x++){
+   const y=round(9-((x-48)/17)**2);
+   rect('#322e49',x,y,1,1);
+   if(x%14===6){
+     rect('#41304a',x-2,y,5,7);rect('#f88b46',x-2,y+1,5,5);rect('#fff3aa',x-1,y+2,3,3);
+   }
+ }
+ rect('#422b43',34,49,28,3);rect('#422b43',38,48,20,5);
+ Art.traveler(ctx,{x:pose===3?39:48,y:49,skin:panelData.preview??S.skin,weapon:inventory[blade].grade,
+   armor,charm,angle:[PI/2,0,-PI/2,0][pose],moving:false,dash:0,swing:pose===3?.5:0},0);
+}
+function fittingStage(){
+ return '<div class="stack fitting-stage"><canvas id="fitting" width="96" height="58" aria-label="阿澄试装"></canvas><div class="tabs">'+
+   ['正面','侧面','背面','挥剑'].map((label,i)=>tab('pose/'+i,label,i===(panelData.pose||0))).join('')+'</div></div>';
+}
+function swatch(cmd,image,name,active,worn,owned){
+ return '<button data-cmd="'+cmd+'" class="tab swatch'+(active?' on':'')+'" aria-pressed="'+active+'">'+image+
+   '<span>'+name+'</span>'+(worn?'<em aria-label="穿戴中">✓</em>':!owned?'<em>试</em>':'')+'</button>';
+}
+function comparison(){
+ const after=stat(S,previewLoadout());
+ return '<div class="cols3">'+[['atk','攻击'],['maxHp','生命上限'],['def','防御']].map(([k,n])=>{
+   const diff=after[k]-stats[k];
+   return statTag(n,after[k]+(diff?'<small class="'+(diff>0?'teal':'red')+'"> '+(diff>0?'+':'')+diff+'</small>':''));
+ }).join('')+'</div>'+(S.hp>after.maxHp?'<small class="red">当前生命将降到 '+after.maxHp+'。</small>':'');
+}
+function gearSource(id){
+ if(id===12)return '阿栗的杂货铺 · 55 金币';
+ const island=seasons[floor(id/3)-1].name;
+ return island+(inventory[id].slot===2?' · 把三件失物交给阿栗':' · 打开宝箱');
 }
 function bagView(){
  const current=panelData.tab||'gear',slot=panelData.slot||0,id=panelData.id??S.equip[slot],item=inventory[id];
  const tabs='<div class="tabs">'+tab('bagGear','装备',current==='gear')+tab('bagItems','道具',current==='items')+tab('bagHero','成长',current==='hero')+tab('bagSkin','围巾',current==='skin')+'</div>';
  if(current==='gear'){
-   const worn=S.equip[slot]===id;
-   const choices=inventory.map((it,i)=>{if(it.slot!==slot||!bit(S.gear,i))return '';
-      return pick('item/'+i,gearIcon(i),it.name,detailLine(it),S.equip[slot]===i?'穿戴中':'',id===i);
-   }).join('');
-   return tabs+'<div class="pane"><div class="stack"><div class="tabs">'+gearNames.map((s,i)=>tab('slot/'+i,s,i===slot)).join('')+'</div>'+choices+
-    '<p class="small">开箱取得佩剑和护衣。每座岛的三件失物都能在阿栗那里换一件饰物。</p></div>'+
-    '<div class="well stack"><div class="row"><div class="heroPic">'+gearIcon(id)+'</div><div><h3>'+item.name+'</h3><span class="small">'+gearNames[slot]+' · '+['寻常','海蓝','流金','月紫'][item.grade]+'</span></div></div>'+
-    '<p>'+item.detail+'</p>'+comparison(id)+(!worn?'<p class="small">换下'+inventory[S.equip[slot]].name+'后，它的效果会一同卸下。</p>':'')+
-    action('wear/'+id,worn?'穿戴中':'换上'+item.name,worn)+'</div></div>';
+   const old=S.equip[slot],worn=old===id,owned=bit(S.gear,id);
+   const choices=inventory.map((it,i)=>it.slot===slot?swatch('item/'+i,gearIcon(i),it.name,id===i,old===i,bit(S.gear,i)):'').join('');
+   const before=inventory[old];
+   return tabs+'<div class="pane fitting">'+fittingStage()+'<div class="stack">'+
+    '<div class="tabs">'+gearNames.map((s,i)=>tab('slot/'+i,s,i===slot)).join('')+'</div><div class="tabs">'+choices+'</div>'+
+    '<div class="well stack"><h3>'+item.name+' · '+(worn?'穿戴中':'试穿')+'</h3>'+comparison()+
+    '<p class="small">'+(id>=3&&!worn?'<b class="teal">换上后　</b>':'')+item.detail+'</p>'+(!worn&&old>=3?'<p class="small red"><b>失去　</b>'+before.name+' · '+before.detail+'</p>':'')+
+    '</div>'+(owned?action('wear/'+id,worn?'穿戴中':'换上'+item.name,worn):'<div class="source-note">'+gearSource(id)+'</div>')+'</div></div>';
  }
  if(current==='items')return tabs+
   '<div class="pane"><div class="well stack"><div class="row"><div class="heroPic">'+icon('potion')+'</div><div><h3>药水 × '+S.potions+'</h3><p class="small">生命 '+S.hp+' / '+stats.maxHp+'</p></div></div>'+
@@ -138,15 +194,15 @@ function bagView(){
 }
 function skinView(shop){
  const selected=panelData.preview??S.skin,skin=palette[selected],owned=bit(S.skins,selected);
- const choices=palette.map((s,i)=>pick('try/'+i,icon('skin',i),s.name,i===3?'集齐九件失物':i===0?'初始围巾':s.price+' 金币',S.skin===i?'穿戴中':bit(S.skins,i)?'已拥有':'试穿',i===selected)).join('');
+ const choices=palette.map((s,i)=>swatch('try/'+i,icon('skin',i),s.name,i===selected,S.skin===i,bit(S.skins,i))).join('');
  let cta;
  if(owned)cta=action('buy/'+(10+selected),S.skin===selected?'穿戴中':'换上'+skin.name,S.skin===selected);
  else if(selected===3)cta=action('book','查看失物 '+collected(S)+' / 9');
- else if(!shop)cta=action('shopPath','去阿栗的商店');
+ else if(!shop)cta=action('shopPath',sailing()?'去阿栗的杂货铺':S.stage===0?'开始点灯，去见阿栗':'打开海图，返回'+seasons[S.unlocked].name);
  else cta=action('buy/'+(10+selected),S.coins<skin.price?'还差 '+(skin.price-S.coins)+' 金币':'花 '+skin.price+' 金币换上',S.coins<skin.price);
- return '<div class="pane"><div class="stack">'+choices+'</div><div class="well stack center">'+
- '<div class="huge">'+icon('portrait',selected)+'</div><h3>'+skin.name+' · '+(selected===S.skin?'穿戴中':'试穿')+'</h3><p>'+skin.detail+'</p>'+
- '<p class="small">围巾只改外观。已解锁的颜色能带到下一趟航程。</p>'+cta+'</div></div>';
+ return '<div class="pane fitting">'+fittingStage()+'<div class="stack"><div class="tabs">'+choices+'</div>'+
+ '<div class="well stack"><h3>'+skin.name+' · '+(selected===S.skin?'穿戴中':'试穿')+'</h3><p>'+skin.detail+'</p>'+
+ '<p class="small">围巾只改外观。已解锁的颜色能带到下一趟航程。</p></div>'+cta+'</div></div>';
 }
 function shopView(){
  const clothes=panelData.tab==='skin';

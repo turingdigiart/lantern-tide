@@ -7,7 +7,7 @@ function systemView(name){
    '<div class="well stack"><div class="duo">'+toggle('mute','声音',!options.mute)+toggle('music','配乐',options.music)+toggle('shake','震屏',options.shake)+toggle('guide','提示',options.guide)+'</div>'+
    '<div class="spread"><p class="small">轻松模式降低 42% 受伤量，随时可切换。</p>'+toggle('soft','轻松',options.soft)+'</div>'+
    '<div class="spread"><p class="small">切换触屏按键和摇杆。</p>'+toggle('touch','触屏',touch)+'</div></div>'+
-   '<div class="spread small"><span>'+isle.name+' · 第 '+S.run+' 趟</span><span>'+formatDuration(S.elapsed)+'</span><span>v002</span></div>';
+   '<div class="spread small"><span>'+isle.name+' · 第 '+S.run+' 趟</span><span>'+formatDuration(S.elapsed)+'</span><span>v003</span></div>';
  if(name==='help'){
    const controls=[
      ['移动','WASD / 方向键','拖左下摇杆，或点地面寻路。'],
@@ -68,6 +68,7 @@ function renderPanel(){
   tab==='bag'?bagView():tab==='book'?bookView():tab==='map'?chartView():tab==='shop'?shopView():
   ['pause','help','save','import','reset'].includes(tab)?systemView(tab):stageView(tab);
  container.innerHTML=top+section(main);hydrate(container);
+ if($('fitting'))paintFitting($('fitting'));
  if(tab==='map')paintChart($('chart'),z.i??S.stage,true);
  if(tab==='story'&&$('granny'))grannyPortrait($('granny'));
  if(tab==='story'&&$('postcard'))drawPostcard($('postcard'));
@@ -167,7 +168,8 @@ function actionCommand(command){
  case 'use':emitAction('use');break;
  case 'bag':case 'bagGear':unseenItem=false;hudDirty=true;openPanel('bag',{tab:'gear'});break;
  case 'bagHero':case 'bagItems':case 'bagSkin':openPanel('bag',{tab:cmd.slice(3).toLowerCase(),preview:S.skin});break;
- case 'slot':panelData={tab:'gear',slot:i};renderPanel();break;
+ case 'pose':panelData.pose=i;renderPanel();break;
+ case 'slot':panelData={tab:'gear',slot:i,pose:panelData.pose};renderPanel();break;
  case 'item':panelData.id=i;renderPanel();break;
  case 'wear':equip(i);renderPanel();break;
  case 'drink':usePotion();renderPanel();break;

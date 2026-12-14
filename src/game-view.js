@@ -108,7 +108,7 @@ function diamond(ctx,x,y,r,c,outline='#12263b'){
  ctx.fillStyle=c;ctx.fill();ctx.strokeStyle=outline;ctx.lineWidth=max(.8,r*.26);ctx.stroke();
 }
 function renderWorld(){
- Art.draw(g,{map:world,stage:S.stage,t,camX:cam.x,camY:cam.y,w:cam.w,h:cam.h,player:hero,enemies,objects,drops});
+ Art.draw(g,{map:world,stage:S.stage,t,camX:cam.x,camY:cam.y,w:cam.w,h:cam.h,player:{...hero,lift:effects.some(e=>e.kind==='pulse')},giftReady:zone.found===7&&!zone.gift,enemies,objects,drops});
  g.save();g.translate(-cam.x,-cam.y);
  drawShore(g);Pets.draw(g);
  if(!S.stage&&S.log.letters)drawDoor(g);
@@ -158,7 +158,7 @@ function renderWorld(){
  for(const o of objects)if(inFrame(o)){
    if(o.type==='mail')textAt(o,S.log.delivered?'已送到':'试送第一封','#ffda92',.9,30);
    if(o.type==='shore'&&(o.i===0||o.i>=4||o.i===S.log.shores[S.stage].way+1||focus===o))textAt(o,o.label,'#fff1ba',.82,o.i===0?36:26);
-   if(o.type==='npc'&&zone.found===7&&!zone.gift)textAt(o,'!','#ffe572',1.35,33+sin(4*t));
+   if(o.type==='npc'&&zone.found===7&&!zone.gift)textAt({x:o.x+14,y:o.y},'!','#ffe572',1.35,24+sin(4*t));
    if(o.type==='light'&&!o.active){
      const x=round((o.x-cam.x)*cam.kx),y=round((o.y-cam.y-60+sin(3*t)*1.5)*cam.ky);
      diamond(ink,x,y,max(6,cam.kx*3.1),'#ffe581','#593936');
@@ -286,11 +286,19 @@ function drawShore(ctx){
        b(-5,-16,10,1,wood);b(-3,-16,1,1,white);b(3,-16,1,1,white);
        b(-3,-10,7,1,'#ffe8ba');b(-3,-9,5,4,'#5d8594');b(-3,-7,5,1,'#9fc4b2');
        b(8,-14,2,15,wood);b(7,-15,4,2,gold);
+       b(-12,-9,8,8,ink);b(-11,-8,6,6,'#53859b');
+       for(let j=0;j<6;j++)for(let k=0;k<6;k++)if(!((k+j)%3)||!((k-j)%3))b(-11+j,-8+k,1,1,white);
+       b(-12,-10,8,2,wood);b(-11,-10,2,1,gold);b(-7,-10,2,1,gold);
      }else if(S.stage===1){
        b(-10,-20,20,2,ink);b(-9,-21,18,2,gold);b(-6,-24,12,3,'#d98b46');b(-2,-26,4,3,gold);
        b(-4,-11,8,2,'#f77143');
+       for(let j=0;j<18;j++){const x=-13+floor(j/3);b(x,-18+j,3,2,ink);b(x+1,-18+j,1,2,gold)}
+       b(-14,-20,5,7,ink);b(-13,-19,3,5,'#e58547');b(-12,-18,1,4,gold);
+       b(6,-11,6,2,'#ea4842');b(11,-11+wave,4,2,gold);
      }else{
        b(-9,-22,3,15,hair);b(6,-21,3,14,hair);dot(6,-21,white);dot(-5,-23,mint);
+       b(-7,-8,14,6,ink);b(-6,-7,12,4,wood);b(-7,-8,14,1,gold);b(-5,-8,10,2,'#3584a9');
+       b(-2,-10,5,3,'#bf95ea');dot(wave,-10,white);b(4,-6,1,3,gold);b(-5,-6,1,3,gold);
      }
      if(q.way<0){b(10,-27,5,8,ink);b(10,-20,5,4,ink);b(11,-26,3,6,gold);b(11,-19,3,2,gold)}
    }else if(o.i===3){

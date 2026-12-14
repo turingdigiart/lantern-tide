@@ -1,4 +1,4 @@
-/* 潮灯旅人 · TIDELIGHT   /   TECH-GAME-002  v002
+/* 潮灯旅人 · TIDELIGHT   /   TECH-GAME-002  v003
    Design, code, pixel atlas and score are embedded for offline play. */
 const $ = id => document.getElementById(id);
 const {sin,cos,hypot,abs,round,floor,ceil,max,min,PI,atan2,random}=Math, TAU=2*PI;

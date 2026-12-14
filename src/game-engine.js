@@ -18,7 +18,7 @@ function particles(p,color,n=8,r=32){
 function note(p,text,color='#fff7d7',dy=19,big=false){
  labels.push({x:p.x,y:p.y-dy,text,color,life:.88,big});
 }
-function refresh(){stats=stat(S);hero.skin=S.skin;hero.weapon=inventory[S.equip[0]].grade;hudDirty=true}
+function refresh(){stats=stat(S);hero.skin=S.skin;hero.armor=S.equip[1];hero.charm=S.equip[2];hero.weapon=inventory[S.equip[0]].grade;hudDirty=true}
 function change(){dirty=true;hudDirty=true}
 function snapshotPosition(){
  S.x=round(hero.x*10)/10;S.y=round(hero.y*10)/10;S.stamp=Date.now();
@@ -243,8 +243,8 @@ function equip(id){
  change();save();sfx('gear');toast('已穿戴'+inventory[id].name,slots[slot],inventory[id].grade);
 }
 function buy(id){
- if(!sailing())return;
  const skin=id>=10?id-10:-1;
+ if(!sailing()&&(skin<0||!bit(S.skins,skin)))return;
  if(skin>=0&&(!palette[skin]||(skin===3&&!bit(S.skins,3))))return;
  const amount=skin>=0?(bit(S.skins,skin)?0:palette[skin].price):[16,24,55][id];
  if(S.coins<amount){toast('还差 '+(amount-S.coins)+' 枚金币。','coin');return}
